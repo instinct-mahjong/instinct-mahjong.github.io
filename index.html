@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ماهجونج: ١٠٠٠ مرحلة</title>
+<meta name="description" content="لعبة ماهجونج برموز فرعونية على ١٠٠٠ مرحلة، من ٨ طوبة لـ ٦٠ طوبة.">
+<meta name="theme-color" content="#0f4741">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ماهجونج">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<main class="mj-stage">
+  <header class="mj-head">
+    <h1 class="mj-title">ماهجونج</h1>
+    <p class="mj-fact" id="fact"></p>
+  </header>
+
+  <div class="mj-board" id="board" role="group" aria-label="لوح اللعب"></div>
+
+  <p class="mj-legend">الرموز: عنخ، عين حورس، جعران، لوتس، صقر، قرص الشمس، هرم، صولجان واس.</p>
+
+  <div class="mj-foot">
+    <div id="play">
+      <p class="mj-status" id="status" role="status" aria-live="polite"></p>
+      <div class="mj-row">
+        <span class="mj-moves" id="moves"></span>
+        <button type="button" class="mj-btn mj-btn-quiet" id="restart">ابدأ من الأول</button>
+      </div>
+    </div>
+    <div id="win" class="mj-win" role="status" hidden>
+      <p class="mj-win-title" id="win-title"></p>
+      <p class="mj-win-line" id="win-line"></p>
+      <button type="button" class="mj-btn mj-btn-primary" id="again">ابدأ من الأول</button>
+    </div>
+    <button type="button" class="mj-btn mj-btn-install" id="install" hidden>ثبّت اللعبة على الشاشة</button>
+  </div>
+
+  <p class="mj-note" id="note"></p>
+  <p class="mj-closing">١٠٠٠ مرحلة: من ٨ طوبة لـ ٦٠ طوبة. تقدمك محفوظ على جهازك، تقدر تقفل وتكمل من نفس المرحلة.</p>
+</main>
+<noscript><p class="mj-noscript">اللعبة محتاجة جافاسكريبت شغال في المتصفح.</p></noscript>
+<script src="./app.js"></script>
+</body>
+</html>
