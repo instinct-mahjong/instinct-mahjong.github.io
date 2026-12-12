@@ -401,7 +401,7 @@
           ? 'مش زوج. جرّب تاني.'
           : state.picked.length
             ? 'دوّر على الطوبة اللي زيها.'
-            : state.resumedFrom > 1
+            : state.mode === 'levels' && state.resumedFrom > 1
               ? 'كمّلت من المرحلة ' + toArabic(state.resumedFrom) + '.'
               : 'دوس على طوبة، وبعدين على اللي زيها.';
       el.moves.textContent = 'الحركات ' + toArabic(state.moves);
@@ -451,6 +451,7 @@
   function startDaily() {
     state.mode = 'daily';
     state.runFinished = false;
+    state.resumedFrom = 0;
     resetBoardState();
     board = E.makeDailyBoard(E.todayString());
     builtKey = '';
