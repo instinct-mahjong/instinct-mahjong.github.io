@@ -1,9 +1,10 @@
 /* يخزّن ملفات اللعبة عشان تفتح من غير نت. */
-const CACHE = 'mahjong-v1';
+const CACHE = 'mahjong-v2';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
+  './engine.js',
   './app.js',
   './manifest.webmanifest',
   './icons/favicon-32.png',
