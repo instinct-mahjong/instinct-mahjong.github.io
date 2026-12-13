@@ -1,6 +1,7 @@
 'use strict';
 
-/* واجهة اللعبة: اللوح، الأصوات، الأشكال، تحدي اليوم، والوقت.
+/* واجهة اللعبة: اللوح، الأصوات، الأشكال، تحدي اليوم، تحدي الستين ثانية،
+   النجوم، ومشاركة النتيجة كصورة.
    كل حسابات اللوح في engine.js، والملف ده بيتعامل مع الشاشة بس. */
 
 (function () {
@@ -72,11 +73,13 @@
   settings.theme = THEMES.some(function (theme) { return theme.id === settings.theme; }) ? settings.theme : 'pharaoh';
   settings.sound = settings.sound !== false;
   settings.haptics = settings.haptics !== false;
+  settings.challengeBest = Math.max(0, Math.floor(settings.challengeBest) || 0);
 
   var progress = readStore(STORE_PROGRESS, {});
   progress.level = Math.max(1, Math.min(E.TOTAL_LEVELS, Math.floor(progress.level) || 1));
   progress.finished = Boolean(progress.finished) && progress.level === E.TOTAL_LEVELS;
   progress.best = progress.best && typeof progress.best === 'object' ? progress.best : {};
+  progress.stars = progress.stars && typeof progress.stars === 'object' ? progress.stars : {};
 
   var daily = readStore(STORE_DAILY, {});
   daily.lastDone = typeof daily.lastDone === 'string' ? daily.lastDone : '';
@@ -90,6 +93,8 @@
     clock: document.getElementById('clock'),
     restart: document.getElementById('restart'),
     daily: document.getElementById('daily'),
+    challenge: document.getElementById('challenge'),
+    share: document.getElementById('share'),
     play: document.getElementById('play'),
     win: document.getElementById('win'),
     winTitle: document.getElementById('win-title'),
@@ -104,7 +109,7 @@
   };
 
   var state = {
-    mode: 'levels', /* levels أو daily */
+    mode: 'levels', /* levels أو daily أو challenge */
     level: progress.level,
     resumedFrom: progress.level > 1 ? progress.level : 0,
     runFinished: progress.finished,
@@ -114,7 +119,11 @@
     moves: 0,
     startedAt: 0,
     finalMs: 0,
-    confirmRestart: false
+    confirmRestart: false,
+    stars: 0,
+    challengeScore: 0,
+    challengeEndsAt: 0,
+    challengeDone: false
   };
 
   var board = null;
@@ -253,6 +262,14 @@
 
   function paintClock() {
     if (!el.clock) return;
+    if (state.mode === 'challenge') {
+      var left = state.challengeDone ? 0 : Math.max(0, state.challengeEndsAt - Date.now());
+      el.clock.textContent = 'فاضل ' + clockText(left);
+      el.clock.className = 'mj-clock' + (!state.challengeDone && left <= 10000 ? ' mj-clock-low' : '');
+      if (!state.challengeDone && left <= 0) endChallenge(false);
+      return;
+    }
+    el.clock.className = 'mj-clock';
     el.clock.textContent = 'الوقت ' + clockText(elapsedMs());
   }
 
@@ -260,7 +277,7 @@
     state.startedAt = Date.now();
     state.finalMs = 0;
     if (clockTimer) window.clearInterval(clockTimer);
-    clockTimer = window.setInterval(paintClock, 500);
+    clockTimer = window.setInterval(paintClock, 250);
     paintClock();
   }
 
@@ -276,7 +293,7 @@
   function saveProgress() {
     progress.level = state.level;
     progress.finished = state.runFinished;
-    if (!writeStore(STORE_PROGRESS, { level: progress.level, finished: progress.finished, best: progress.best })) {
+    if (!writeStore(STORE_PROGRESS, { level: progress.level, finished: progress.finished, best: progress.best, stars: progress.stars })) {
       storageOk = false;
     }
   }
@@ -301,6 +318,7 @@
   /* ---------- اللوح ---------- */
 
   function boardKey() {
+    if (state.mode === 'challenge') return 'challenge:' + board.seed;
     return state.mode + ':' + (state.mode === 'daily' ? board.seed : state.level);
   }
 
@@ -361,6 +379,29 @@
     return 'سلسلة ' + toArabic(daily.streak) + (daily.streak === 1 ? ' يوم' : ' أيام') + (done ? ' · خلصت النهاردة' : '');
   }
 
+  function starsMark(count) {
+    var n = Math.max(0, Math.min(3, Math.floor(count) || 0));
+    var out = '';
+    for (var i = 0; i < 3; i += 1) out += i < n ? '★' : '☆';
+    return out;
+  }
+
+  function levelStars() {
+    return Math.floor(progress.stars[state.level]) || 0;
+  }
+
+  function pairWord(count) {
+    if (count === 1) return 'زوج واحد';
+    if (count === 2) return 'زوجين';
+    if (count >= 3 && count <= 10) return toArabic(count) + ' أزواج';
+    return toArabic(count) + ' زوج';
+  }
+
+  function challengeLine() {
+    var best = settings.challengeBest || 0;
+    return 'تحدي ٦٠ ثانية · ' + pairWord(state.challengeScore) + (best ? ' · أفضل ' + pairWord(best) : '');
+  }
+
   function render() {
     var levelDone = state.cleared.length === board.tiles && board.tiles > 0;
     var lastLevel = state.mode === 'levels' && state.level === E.TOTAL_LEVELS;
@@ -372,39 +413,48 @@
     }
     paintBoard();
 
-    if (state.mode === 'daily') {
+    if (state.mode === 'challenge') {
+      el.fact.textContent = challengeLine();
+    } else if (state.mode === 'daily') {
       el.fact.textContent = 'تحدي اليوم · ' + toArabic(board.tiles) + ' طوبة' + shapeLine() + ' · ' + dailyStreakLine();
     } else {
-      el.fact.textContent = 'المرحلة ' + toArabic(state.level) + ' من ' + toArabic(E.TOTAL_LEVELS) + ' · ' + toArabic(board.tiles) + ' طوبة' + shapeLine();
+      var earned = levelStars();
+      el.fact.textContent = 'المرحلة ' + toArabic(state.level) + ' من ' + toArabic(E.TOTAL_LEVELS) + ' · ' + toArabic(board.tiles) + ' طوبة' + shapeLine() + (earned ? ' · ' + starsMark(earned) : '');
     }
 
-    var winShowing = state.runFinished || (state.mode === 'daily' && levelDone);
+    var winShowing = state.runFinished || (state.mode === 'daily' && levelDone) || (state.mode === 'challenge' && state.challengeDone);
     if (winShowing) {
       el.play.hidden = true;
       el.win.hidden = false;
-      if (state.mode === 'daily') {
+      if (state.mode === 'challenge') {
+        el.winTitle.textContent = state.challengeScore > 0 ? 'خلصت الستين ثانية!' : 'الوقت خلص';
+        el.winLine.textContent = 'جمعت ' + pairWord(state.challengeScore) + ' · أفضل نتيجة ' + pairWord(settings.challengeBest || 0);
+      } else if (state.mode === 'daily') {
         el.winTitle.textContent = 'تحدي اليوم خلص!';
         el.winLine.textContent = 'خلصته في ' + moveWord(state.moves) + ' و' + clockText(state.finalMs) + ' · ' + dailyStreakLine();
       } else {
         el.winTitle.textContent = 'خلصت الـ' + toArabic(E.TOTAL_LEVELS) + ' مرحلة!';
         el.winLine.textContent = finished
-          ? 'آخر مرحلة خلصت في ' + moveWord(state.moves) + '.'
+          ? 'آخر مرحلة خلصت في ' + moveWord(state.moves) + ' و' + clockText(state.finalMs) + ' · ' + starsMark(state.stars)
           : 'وصلت لآخر مرحلة وخلصتها.';
       }
-      el.back.hidden = state.mode !== 'daily';
+      el.back.hidden = state.mode === 'levels';
+      el.again.textContent = state.mode === 'challenge' ? 'العب تاني' : 'ابدأ من الأول';
     } else {
       el.play.hidden = false;
       el.win.hidden = true;
       el.status.textContent = levelDone
-        ? (state.mode === 'daily' ? 'تحدي اليوم خلص!' : 'المرحلة ' + toArabic(state.level) + ' خلصت في ' + clockText(state.finalMs) + '!')
+        ? (state.mode === 'daily' ? 'تحدي اليوم خلص!' : 'المرحلة ' + toArabic(state.level) + ' خلصت في ' + clockText(state.finalMs) + ' · ' + starsMark(state.stars))
         : state.wrong.length
           ? 'مش زوج. جرّب تاني.'
           : state.picked.length
             ? 'دوّر على الطوبة اللي زيها.'
-            : state.mode === 'levels' && state.resumedFrom > 1
-              ? 'كمّلت من المرحلة ' + toArabic(state.resumedFrom) + '.'
-              : 'دوس على طوبة، وبعدين على اللي زيها.';
-      el.moves.textContent = 'الحركات ' + toArabic(state.moves);
+            : state.mode === 'challenge'
+              ? 'اجمع أكبر عدد من الأزواج قبل ما الوقت يخلص.'
+              : state.mode === 'levels' && state.resumedFrom > 1
+                ? 'كمّلت من المرحلة ' + toArabic(state.resumedFrom) + '.'
+                : 'دوس على طوبة، وبعدين على اللي زيها.';
+      el.moves.textContent = state.mode === 'challenge' ? 'الأزواج ' + toArabic(state.challengeScore) : 'الحركات ' + toArabic(state.moves);
       el.restart.textContent = state.confirmRestart ? 'متأكد؟ دوس تاني' : 'ابدأ من الأول';
       el.daily.textContent = daily.lastDone === E.todayString() ? 'تحدي اليوم ✓' : 'تحدي اليوم';
     }
@@ -439,6 +489,7 @@
     state.level = level;
     state.resumedFrom = 0;
     state.runFinished = false;
+    state.stars = 0;
     resetBoardState();
     board = E.makeBoard(level);
     builtKey = '';
@@ -452,6 +503,7 @@
     state.mode = 'daily';
     state.runFinished = false;
     state.resumedFrom = 0;
+    state.stars = 0;
     resetBoardState();
     board = E.makeDailyBoard(E.todayString());
     builtKey = '';
@@ -460,9 +512,44 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  /* تحدي الستين ثانية: لوح ٤٨ طوبة، والنتيجة عدد الأزواج قبل ما الوقت يخلص. */
+  function startChallenge() {
+    state.mode = 'challenge';
+    state.runFinished = false;
+    state.resumedFrom = 0;
+    state.stars = 0;
+    resetBoardState();
+    state.challengeScore = 0;
+    state.challengeDone = false;
+    board = E.makeChallengeBoard(Date.now());
+    builtKey = '';
+    state.challengeEndsAt = Date.now() + E.CHALLENGE_SECONDS * 1000;
+    startClock();
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function endChallenge(clearedAll) {
+    if (state.challengeDone) return;
+    state.challengeDone = true;
+    state.challengeScore = Math.floor(state.cleared.length / 2);
+    stopClock();
+    if (state.challengeScore > (settings.challengeBest || 0)) {
+      settings.challengeBest = state.challengeScore;
+      writeStore(STORE_SETTINGS, settings);
+    }
+    play(clearedAll ? 'daily' : 'wrong');
+    buzz(clearedAll ? [16, 60, 16, 60, 40] : [40, 70, 40]);
+    render();
+  }
+
   function restart() {
     if (state.mode === 'daily') {
       startDaily();
+      return;
+    }
+    if (state.mode === 'challenge') {
+      startChallenge();
       return;
     }
     goLevel(1);
@@ -474,6 +561,11 @@
 
   function afterClear() {
     if (state.cleared.length !== board.tiles) return;
+    if (state.mode === 'challenge') {
+      state.challengeScore = Math.floor(state.cleared.length / 2);
+      endChallenge(true);
+      return;
+    }
     state.finalMs = elapsedMs();
     stopClock();
     if (state.mode === 'daily') {
@@ -489,9 +581,13 @@
       render();
       return;
     }
-    var best = noteBest(state.level, state.finalMs);
+    var stars = E.starsFor(board.tiles, state.finalMs);
+    state.stars = stars;
+    if (stars > (Math.floor(progress.stars[state.level]) || 0)) progress.stars[state.level] = stars;
+    noteBest(state.level, state.finalMs);
     play('level');
     buzz([14, 50, 14, 50, 30]);
+    showStars(stars);
     if (state.level === E.TOTAL_LEVELS) {
       state.runFinished = true;
       saveProgress();
@@ -503,12 +599,13 @@
     advanceTimer = window.setTimeout(function () {
       advanceTimer = null;
       goLevel(state.level + 1);
-    }, 1200);
+    }, 1600);
   }
 
   function tap(tile) {
     var levelDone = state.cleared.length === board.tiles;
     if (levelDone || state.wrong.length > 0) return;
+    if (state.mode === 'challenge' && state.challengeDone) return;
     if (state.cleared.indexOf(tile.key) !== -1) return;
 
     var already = state.picked.indexOf(tile.key);
@@ -532,11 +629,16 @@
     state.moves += 1;
 
     if (first.motif.id === tile.motif.id) {
+      var firstButton = tileButtons.get(firstKey);
+      var secondButton = tileButtons.get(tile.key);
       state.picked = [];
       state.cleared.push(firstKey, tile.key);
+      if (state.mode === 'challenge') state.challengeScore += 1;
       play('match');
       buzz(18);
       render();
+      burst(firstButton, first.motif.id);
+      burst(secondButton, tile.motif.id);
       afterClear();
       return;
     }
@@ -551,6 +653,275 @@
       state.picked = [];
       render();
     }, 620);
+  }
+
+  /* ---------- مؤثرات المطابقة ---------- */
+
+  function reducedMotion() {
+    try {
+      return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function burstLayer() {
+    var layer = el.board.querySelector('.mj-burst');
+    if (layer) return layer;
+    layer = document.createElement('div');
+    layer.className = 'mj-burst';
+    layer.setAttribute('aria-hidden', 'true');
+    el.board.appendChild(layer);
+    return layer;
+  }
+
+  /* شرارات ذهبية حوالين الطوبتين اللي اتطابقوا. الطبقة كلها pointer-events: none
+     عشان ما توقفش الضغط على الطوبات اللي تحتها. */
+  function burst(button) {
+    if (!button || reducedMotion()) return;
+    var layer = burstLayer();
+    var boardRect = el.board.getBoundingClientRect();
+    var rect = button.getBoundingClientRect();
+    var cx = rect.left - boardRect.left + rect.width / 2;
+    var cy = rect.top - boardRect.top + rect.height / 2;
+
+    var ring = document.createElement('span');
+    ring.className = 'mj-ring';
+    ring.style.left = cx + 'px';
+    ring.style.top = cy + 'px';
+    ring.style.setProperty('--mj-ring-size', Math.round(Math.max(rect.width, rect.height) * 2) + 'px');
+    layer.appendChild(ring);
+    window.setTimeout(function () { if (ring.parentNode) ring.parentNode.removeChild(ring); }, 640);
+
+    for (var i = 0; i < 7; i += 1) {
+      var spark = document.createElement('span');
+      spark.className = 'mj-spark';
+      var angle = (Math.PI * 2 * i) / 7 + (Math.random() - 0.5) * 0.6;
+      var distance = 22 + Math.random() * 24;
+      spark.style.left = cx + 'px';
+      spark.style.top = cy + 'px';
+      spark.style.setProperty('--dx', Math.round(Math.cos(angle) * distance) + 'px');
+      spark.style.setProperty('--dy', Math.round(Math.sin(angle) * distance) + 'px');
+      spark.style.animationDelay = (i * 9) + 'ms';
+      layer.appendChild(spark);
+      window.setTimeout(function (node) {
+        return function () { if (node.parentNode) node.parentNode.removeChild(node); };
+      }(spark), 760);
+    }
+
+    button.classList.add('mj-tile-pop');
+    window.setTimeout(function () { button.classList.remove('mj-tile-pop'); }, 340);
+  }
+
+  function showStars(count) {
+    if (!count || reducedMotion()) return;
+    var flash = document.createElement('div');
+    flash.className = 'mj-starflash';
+    flash.textContent = starsMark(count);
+    flash.setAttribute('aria-hidden', 'true');
+    burstLayer().appendChild(flash);
+    window.setTimeout(function () { if (flash.parentNode) flash.parentNode.removeChild(flash); }, 1560);
+  }
+
+  /* ---------- المشاركة كصورة ---------- */
+
+  function sharePayload() {
+    if (state.mode === 'challenge') {
+      return {
+        headline: 'تحدي ٦٠ ثانية',
+        big: toArabic(state.challengeScore),
+        caption: 'زوج في ٦٠ ثانية',
+        detail: 'أفضل نتيجة ' + pairWord(settings.challengeBest || 0),
+        stars: 0
+      };
+    }
+    if (state.mode === 'daily') {
+      return {
+        headline: 'تحدي اليوم',
+        big: clockText(state.finalMs),
+        caption: toArabic(board.tiles) + ' طوبة',
+        detail: moveWord(state.moves),
+        stars: 0
+      };
+    }
+    return {
+      headline: 'المرحلة ' + toArabic(state.level) + ' من ' + toArabic(E.TOTAL_LEVELS),
+      big: clockText(state.finalMs),
+      caption: toArabic(board.tiles) + ' طوبة' + shapeLine(),
+      detail: moveWord(state.moves),
+      stars: state.stars
+    };
+  }
+
+  function shareText() {
+    if (state.mode === 'challenge') return 'جمعت ' + pairWord(state.challengeScore) + ' في تحدي الستين ثانية في ماهجونج.';
+    if (state.mode === 'daily') return 'خلصت تحدي اليوم في ماهجونج في ' + clockText(state.finalMs) + '.';
+    return 'خلصت المرحلة ' + toArabic(state.level) + ' في ماهجونج في ' + clockText(state.finalMs) + ' و' + starsMark(state.stars) + '.';
+  }
+
+  function drawStar(ctx, cx, cy, outer, inner) {
+    ctx.beginPath();
+    for (var i = 0; i < 10; i += 1) {
+      var radius = i % 2 === 0 ? outer : inner;
+      var angle = -Math.PI / 2 + (i * Math.PI) / 5;
+      var x = cx + Math.cos(angle) * radius;
+      var y = cy + Math.sin(angle) * radius;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+  }
+
+  function drawShareCard(payload) {
+    var canvas = document.createElement('canvas');
+    canvas.width = 1080;
+    canvas.height = 1350;
+    var ctx = canvas.getContext && canvas.getContext('2d');
+    if (!ctx) return null;
+
+    var css = window.getComputedStyle(document.body);
+    var dark = (css.getPropertyValue('--mj-board-2') || '').trim() || '#0f4741';
+    var deep = (css.getPropertyValue('--mj-board-3') || '').trim() || '#0a2f2c';
+    var gold = (css.getPropertyValue('--mj-gold') || '').trim() || '#d8a93f';
+    var light = (css.getPropertyValue('--mj-tile-a') || '').trim() || '#f7ead0';
+    var font = '"Segoe UI", "Noto Naskh Arabic", "Noto Sans Arabic", Tahoma, sans-serif';
+
+    var grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    grad.addColorStop(0, dark);
+    grad.addColorStop(1, deep);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.strokeStyle = gold;
+    ctx.lineWidth = 5;
+    ctx.strokeRect(46, 46, canvas.width - 92, canvas.height - 92);
+
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+
+    ctx.fillStyle = light;
+    ctx.font = '600 72px ' + font;
+    ctx.fillText('ماهجونج', canvas.width / 2, 190);
+
+    ctx.fillStyle = gold;
+    ctx.font = '500 46px ' + font;
+    ctx.fillText(payload.headline, canvas.width / 2, 292);
+
+    ctx.fillStyle = light;
+    ctx.font = '700 190px ' + font;
+    ctx.fillText(payload.big, canvas.width / 2, 590);
+
+    ctx.fillStyle = gold;
+    ctx.font = '500 44px ' + font;
+    ctx.fillText(payload.caption, canvas.width / 2, 690);
+
+    if (payload.stars > 0) {
+      var gap = 150;
+      var startX = canvas.width / 2 - gap;
+      for (var s = 0; s < 3; s += 1) {
+        drawStar(ctx, startX + s * gap, 850, 56, 24);
+        if (s < payload.stars) {
+          ctx.fillStyle = gold;
+          ctx.fill();
+        } else {
+          ctx.strokeStyle = gold;
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+      }
+    }
+
+    ctx.fillStyle = light;
+    ctx.font = '400 40px ' + font;
+    ctx.fillText(payload.detail, canvas.width / 2, payload.stars > 0 ? 990 : 850);
+
+    ctx.fillStyle = gold;
+    ctx.font = '400 34px ' + font;
+    ctx.fillText('instinct-mahjong.github.io', canvas.width / 2, canvas.height - 96);
+
+    return canvas;
+  }
+
+  function downloadBlob(blob, name) {
+    try {
+      var url = URL.createObjectURL(blob);
+      var link = document.createElement('a');
+      link.href = url;
+      link.download = name;
+      document.body.appendChild(link);
+      link.click();
+      window.setTimeout(function () {
+        URL.revokeObjectURL(url);
+        if (link.parentNode) link.parentNode.removeChild(link);
+      }, 4000);
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function showPreview(dataUrl) {
+    if (!dataUrl) return;
+    var overlay = document.createElement('div');
+    overlay.className = 'mj-share-preview';
+    var img = document.createElement('img');
+    img.src = dataUrl;
+    img.alt = 'نتيجتك في ماهجونج';
+    var hint = document.createElement('p');
+    hint.className = 'mj-share-hint';
+    hint.textContent = 'دوس مطول على الصورة واحفظها، وبعدين ابعتها زي أي صورة.';
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'mj-share-close';
+    close.textContent = 'تمام';
+    close.addEventListener('click', function () {
+      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+    });
+    overlay.appendChild(img);
+    overlay.appendChild(hint);
+    overlay.appendChild(close);
+    document.body.appendChild(overlay);
+  }
+
+  function shareResult() {
+    var payload = sharePayload();
+    var canvas = drawShareCard(payload);
+    if (!canvas) return;
+
+    var dataUrl = '';
+    try { dataUrl = canvas.toDataURL('image/png'); } catch (error) { dataUrl = ''; }
+
+    /* جوّا تطبيق الأندرويد: بنبعت الصورة للجسر اللي بيفتح قائمة المشاركة في الموبايل. */
+    var bridge = window.MahjongBridge;
+    if (dataUrl && bridge && typeof bridge.shareImage === 'function') {
+      try {
+        bridge.shareImage(dataUrl.replace(/^data:image\/png;base64,/, ''));
+        return;
+      } catch (error) {
+        /* لو الجسر اتخنق، نكمل بالمتصفح */
+      }
+    }
+
+    var finish = function (blob) {
+      var file = null;
+      if (blob) {
+        try { file = new File([blob], 'mahjong.png', { type: 'image/png' }); } catch (error) { file = null; }
+      }
+      if (file && window.navigator && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], text: shareText() }).catch(function () {
+          if (!blob || !downloadBlob(blob, 'mahjong.png')) showPreview(dataUrl);
+        });
+        return;
+      }
+      if (blob && downloadBlob(blob, 'mahjong.png')) return;
+      showPreview(dataUrl);
+    };
+
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) { finish(blob); }, 'image/png');
+      return;
+    }
+    finish(null);
   }
 
   /* ---------- الأحداث ---------- */
@@ -580,6 +951,14 @@
 
   el.daily.addEventListener('click', function () {
     startDaily();
+  });
+
+  el.challenge.addEventListener('click', function () {
+    startChallenge();
+  });
+
+  el.share.addEventListener('click', function () {
+    shareResult();
   });
 
   el.again.addEventListener('click', function () {
