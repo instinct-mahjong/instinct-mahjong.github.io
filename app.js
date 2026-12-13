@@ -1,38 +1,57 @@
 'use strict';
 
-/* واجهة اللعبة: اللوح، الأصوات، الأشكال، تحدي اليوم، تحدي الستين ثانية،
-   النجوم، ومشاركة النتيجة كصورة.
+/* واجهة اللعبة: العوالم، اللوح، الأصوات، الشخصية المصرية، النجوم، الإنجازات،
+   نتايج اللاعب، تحدي اليوم، تحدي الستين ثانية، ولعب اتنين على موبايل واحد.
    كل حسابات اللوح في engine.js، والملف ده بيتعامل مع الشاشة بس. */
 
 (function () {
   var E = window.MJEngine;
   var AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
-  var STORE_PROGRESS = 'mahjong-progress.v1';
+  var STORE_SAVE = 'mahjong-save.v2';
+  var STORE_PROGRESS_V1 = 'mahjong-progress.v1';
   var STORE_SETTINGS = 'mahjong-settings.v1';
   var STORE_DAILY = 'mahjong-daily.v1';
-  var KEEP_BEST = 100;
+  var KEEP_BEST = 400;
 
-  var THEMES = [
-    { id: 'pharaoh', name: 'فرعوني', color: '#0f4741' },
-    { id: 'night', name: 'ليلي', color: '#0b1020' },
-    { id: 'minimal', name: 'بسيط', color: '#eef1f4' },
-    { id: 'sand', name: 'صحراوي', color: '#5a3a22' }
-  ];
-
-  var GLYPHS = {
-    ankh: '<ellipse cx="12" cy="7.6" rx="3.2" ry="4.2" fill="currentColor" fill-opacity=".14"/><path d="M12 11.8v9.4"/><path d="M6.6 14h10.8"/>',
-    eye: '<path d="M3.4 11.4c2.6-4 8.3-4.9 12-1.9 1 .8 1.7 1.8 2.3 2.8-2.9 3.6-8 4.4-11.6 2.1-1.1-.7-2-1.7-2.7-3Z" fill="currentColor" fill-opacity=".12"/><circle cx="9.6" cy="11.2" r="1.6" fill="currentColor" stroke="none"/><path d="M17.8 12.4l3 3.4-2.9.6"/><path d="M9.4 14.6v3.4"/><path d="M5.6 6.2c2.4-1.8 5.8-2.1 8.6-.8"/>',
-    scarab: '<ellipse cx="12" cy="13.4" rx="4.2" ry="5.6" fill="currentColor" fill-opacity=".12"/><path d="M9.4 8.2c0-1.8 5.2-1.8 5.2 0"/><path d="M12 8.4v10.6"/><path d="M8 9.6 5 7.6"/><path d="M7.6 12.6 4.2 12.2"/><path d="M8 15.6 5 17.8"/><path d="M16 9.6 19 7.6"/><path d="M16.4 12.6 19.8 12.2"/><path d="M16 15.6 19 17.8"/>',
-    lotus: '<path d="M12 4.2c2.4 3.2 2.4 7.4 0 10.8-2.4-3.4-2.4-7.6 0-10.8Z" fill="currentColor" fill-opacity=".14"/><path d="M12 15.2c-3.6-1.7-5.6-4.8-5-8.6 3.1 1.5 5 4.6 5 8.6Z"/><path d="M12 15.2c3.6-1.7 5.6-4.8 5-8.6-3.1 1.5-5 4.6-5 8.6Z"/><path d="M5.2 16.6c2.1 1.5 4.4 2.2 6.8 2.2s4.7-.7 6.8-2.2"/>',
-    falcon: '<circle cx="15.4" cy="7" r="2.4" fill="currentColor" fill-opacity=".14"/><path d="M17.6 6.4 21 7.4l-3.2 1"/><path d="M13.2 8.6c-3.2 2.2-4.8 5.3-5.4 8.8"/><path d="M14.6 9c.7 3.3-.4 6.5-2.6 8.6"/><path d="M7.8 17.4h4"/><path d="M7.8 17.4 5.4 20.4"/><path d="M9.4 17.5 7.2 20.5"/><path d="M10.8 11.8c1.6.8 2.6 2 2.8 3.8"/>',
-    sun: '<circle cx="12" cy="12" r="4.4" fill="currentColor" fill-opacity=".16"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 2.6v2.4M12 19v2.4M2.6 12H5M19 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/>',
-    pyramid: '<path d="M12 4 21 19.6H3Z" fill="currentColor" fill-opacity=".14"/><path d="M6.7 15.4h10.6"/><path d="M8.5 12h7"/>',
-    was: '<path d="M12 20.6V8.6"/><path d="M9.8 8.6V5h3.6l2.2 1.8-2.2 1.8H9.8"/><path d="M12 20.6 9.4 17.8M12 20.6l2.6-2.8"/><circle cx="12" cy="4.4" r="1" fill="currentColor" stroke="none"/>'
+  var el = {
+    fact: document.getElementById('fact'),
+    board: document.getElementById('board'),
+    status: document.getElementById('status'),
+    moves: document.getElementById('moves'),
+    clock: document.getElementById('clock'),
+    restart: document.getElementById('restart'),
+    daily: document.getElementById('daily'),
+    challenge: document.getElementById('challenge'),
+    duoBtn: document.getElementById('duo-btn'),
+    achievementsBtn: document.getElementById('achievements-btn'),
+    resultsBtn: document.getElementById('results-btn'),
+    share: document.getElementById('share'),
+    play: document.getElementById('play'),
+    win: document.getElementById('win'),
+    winTitle: document.getElementById('win-title'),
+    winLine: document.getElementById('win-line'),
+    again: document.getElementById('again'),
+    back: document.getElementById('back'),
+    note: document.getElementById('note'),
+    install: document.getElementById('install'),
+    themes: document.getElementById('themes'),
+    worlds: document.getElementById('worlds'),
+    tileSets: document.getElementById('tilesets'),
+    sound: document.getElementById('sound'),
+    haptics: document.getElementById('haptics'),
+    voice: document.getElementById('voice'),
+    legend: document.getElementById('legend'),
+    duo: document.getElementById('duo'),
+    duoA: document.getElementById('duo-a'),
+    duoB: document.getElementById('duo-b'),
+    character: document.getElementById('character'),
+    bubble: document.getElementById('bubble'),
+    modal: document.getElementById('modal'),
+    modalTitle: document.getElementById('modal-title'),
+    modalBody: document.getElementById('modal-body'),
+    modalClose: document.getElementById('modal-close'),
+    toast: document.getElementById('toast')
   };
-
-  var SKYLINE = '<svg class="mj-skyline" viewBox="0 0 336 336" preserveAspectRatio="none" aria-hidden="true" focusable="false">'
-    + '<circle cx="252" cy="78" r="26"/><path d="M34 302 112 176 190 302Z"/><path d="M150 302 208 210 266 302Z"/>'
-    + '<path d="M236 302 274 244 312 302Z"/><path class="mj-horizon" d="M0 302h336"/></svg>';
 
   function toArabic(value) {
     return String(value).replace(/\d/g, function (digit) { return AR_DIGITS[Number(digit)]; });
@@ -43,10 +62,6 @@
     var minutes = Math.floor(total / 60);
     var seconds = total % 60;
     return toArabic(minutes) + ':' + toArabic(seconds < 10 ? '0' + seconds : seconds);
-  }
-
-  function glyph(id) {
-    return '<svg class="mj-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (GLYPHS[id] || '') + '</svg>';
   }
 
   function readStore(key, fallback) {
@@ -69,50 +84,78 @@
     }
   }
 
+  /* ---------- الحفظ والترحيل ---------- */
+
+  function emptyWorld() {
+    return { level: 1, stars: {}, best: {}, finished: false };
+  }
+
+  function normaliseSave(raw) {
+    var save = { v: 2, worlds: {}, achievements: {} };
+    var worlds = (raw && raw.worlds) || {};
+    E.WORLDS.forEach(function (world) {
+      var source = worlds[world.id] || {};
+      var entry = emptyWorld();
+      entry.level = Math.max(1, Math.min(world.levels, Math.floor(source.level) || 1));
+      entry.stars = source.stars && typeof source.stars === 'object' ? source.stars : {};
+      entry.best = source.best && typeof source.best === 'object' ? source.best : {};
+      entry.finished = Boolean(source.finished);
+      save.worlds[world.id] = entry;
+    });
+    save.achievements = raw && raw.achievements && typeof raw.achievements === 'object' ? raw.achievements : {};
+    return save;
+  }
+
+  /* ترحيل تقدّم v1: مستواه الحالي بيبقى في العالم الفرعوني زي ما هو. */
+  function migrateFromV1() {
+    var old = readStore(STORE_PROGRESS_V1, null);
+    if (!old) return null;
+    var save = normaliseSave({});
+    var level = Math.max(1, Math.min(E.TOTAL_LEVELS_V1 || 1000, Math.floor(old.level) || 1));
+    save.worlds.pharaoh.level = Math.max(1, Math.min(E.worldById('pharaoh').levels, level));
+    save.worlds.pharaoh.stars = old.stars && typeof old.stars === 'object' ? old.stars : {};
+    save.worlds.pharaoh.best = old.best && typeof old.best === 'object' ? old.best : {};
+    save.worlds.pharaoh.finished = Boolean(old.finished);
+    return save;
+  }
+
+  var stored = readStore(STORE_SAVE, null);
+  var save = stored ? normaliseSave(stored) : (migrateFromV1() || normaliseSave({}));
+
   var settings = readStore(STORE_SETTINGS, {});
-  settings.theme = THEMES.some(function (theme) { return theme.id === settings.theme; }) ? settings.theme : 'pharaoh';
   settings.sound = settings.sound !== false;
   settings.haptics = settings.haptics !== false;
+  settings.voice = settings.voice !== false;
   settings.challengeBest = Math.max(0, Math.floor(settings.challengeBest) || 0);
-
-  var progress = readStore(STORE_PROGRESS, {});
-  progress.level = Math.max(1, Math.min(E.TOTAL_LEVELS, Math.floor(progress.level) || 1));
-  progress.finished = Boolean(progress.finished) && progress.level === E.TOTAL_LEVELS;
-  progress.best = progress.best && typeof progress.best === 'object' ? progress.best : {};
-  progress.stars = progress.stars && typeof progress.stars === 'object' ? progress.stars : {};
+  settings.theme = E.themeById(settings.theme).id;
+  settings.tileSet = settings.tileSet && settings.tileSet !== 'auto' && E.TILE_SETS[settings.tileSet] ? settings.tileSet : 'auto';
+  settings.world = E.worldById(settings.world).id;
 
   var daily = readStore(STORE_DAILY, {});
   daily.lastDone = typeof daily.lastDone === 'string' ? daily.lastDone : '';
   daily.streak = Math.floor(daily.streak) || 0;
 
-  var el = {
-    fact: document.getElementById('fact'),
-    board: document.getElementById('board'),
-    status: document.getElementById('status'),
-    moves: document.getElementById('moves'),
-    clock: document.getElementById('clock'),
-    restart: document.getElementById('restart'),
-    daily: document.getElementById('daily'),
-    challenge: document.getElementById('challenge'),
-    share: document.getElementById('share'),
-    play: document.getElementById('play'),
-    win: document.getElementById('win'),
-    winTitle: document.getElementById('win-title'),
-    winLine: document.getElementById('win-line'),
-    again: document.getElementById('again'),
-    back: document.getElementById('back'),
-    note: document.getElementById('note'),
-    install: document.getElementById('install'),
-    themes: document.getElementById('themes'),
-    sound: document.getElementById('sound'),
-    haptics: document.getElementById('haptics')
-  };
+  function worldState(id) {
+    return save.worlds[id] || (save.worlds[id] = emptyWorld());
+  }
+
+  function persist() {
+    if (!writeStore(STORE_SAVE, save)) storageOk = false;
+  }
+
+  function persistSettings() {
+    writeStore(STORE_SETTINGS, settings);
+  }
+
+  var storageOk = true;
+
+  /* ---------- الحالة ---------- */
 
   var state = {
-    mode: 'levels', /* levels أو daily أو challenge */
-    level: progress.level,
-    resumedFrom: progress.level > 1 ? progress.level : 0,
-    runFinished: progress.finished,
+    mode: 'levels', /* levels أو daily أو challenge أو duo */
+    world: settings.world,
+    level: worldState(settings.world).level,
+    resumedFrom: 0,
     picked: [],
     cleared: [],
     wrong: [],
@@ -123,7 +166,11 @@
     stars: 0,
     challengeScore: 0,
     challengeEndsAt: 0,
-    challengeDone: false
+    challengeDone: false,
+    duoTurn: 0,
+    duoLevel: 1,
+    duoScores: [0, 0],
+    duoDone: false
   };
 
   var board = null;
@@ -132,11 +179,13 @@
   var advanceTimer = null;
   var confirmTimer = null;
   var clockTimer = null;
-  var storageOk = true;
   var audioCtx = null;
   var tileButtons = new Map();
+  var voiceAudio = null;
+  var bubbleTimer = null;
+  var lastSpeak = { id: '', at: 0 };
 
-  /* ---------- الأصوات والاهتزاز ---------- */
+  /* ---------- الأصوات ---------- */
 
   function ensureAudio() {
     if (!settings.sound) return null;
@@ -198,58 +247,197 @@
     }
   }
 
-  /* ---------- الثيمات ---------- */
+  /* ---------- الشخصية المصرية ---------- */
 
-  function themeById(id) {
-    for (var i = 0; i < THEMES.length; i += 1) if (THEMES[i].id === id) return THEMES[i];
-    return THEMES[0];
+  /* كل سطر له ملف صوت متسجّل في ./voice/. لو الصوت مقفول، الكلام يظهر مكتوب بس. */
+  var LINES = {
+    start: 'يلا بينا، ابدأ من أول طوبة.',
+    good: 'جامد! كمّل كده.',
+    oops: 'معلش، بص على اللوح تاني.',
+    perfect: 'تلات نجوم! إيدك سريعة.',
+    levelDone: 'خلصتها. اللي بعدها أحلى.',
+    achievement: 'إنجاز جديد، وفتحتلك حاجة.',
+    challengeEnd: 'الستين ثانية خلصوا.',
+    duo: 'دور التاني.',
+    duoEnd: 'خلصتوا. شوف مين كسب.',
+    worldDone: 'خلصت العالم كله!',
+    idle: 'خد وقتك، أنا هنا.'
+  };
+
+  function showBubble(text) {
+    if (!el.character || !el.bubble) return;
+    el.character.hidden = false;
+    el.bubble.textContent = text;
+    el.bubble.classList.add('mj-bubble-on');
+    if (bubbleTimer) window.clearTimeout(bubbleTimer);
+    bubbleTimer = window.setTimeout(function () {
+      bubbleTimer = null;
+      if (el.bubble) el.bubble.classList.remove('mj-bubble-on');
+    }, 4200);
   }
 
-  function applyTheme(id) {
-    var theme = themeById(id);
-    settings.theme = theme.id;
+  /* لو ملف الصوت مش موجود أو المتصفح رفض يشغله، بنستخدم صوت الجهاز العربي. */
+  function speakWithDevice(text) {
+    try {
+      if (!settings.voice || !settings.sound) return;
+      if (!window.speechSynthesis || typeof window.SpeechSynthesisUtterance !== 'function') return;
+      var utterance = new window.SpeechSynthesisUtterance(text);
+      utterance.lang = 'ar-EG';
+      utterance.rate = 1;
+      utterance.pitch = 0.95;
+      var voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+      for (var i = 0; i < voices.length; i += 1) {
+        if (voices[i].lang && voices[i].lang.indexOf('ar') === 0) { utterance.voice = voices[i]; break; }
+      }
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utterance);
+    } catch (error) {
+      /* الكلام مكتوب في الفقاعة على أي حال */
+    }
+  }
+
+  function speak(id, options) {
+    var text = LINES[id];
+    if (!text) return;
+    var opts = options || {};
+    var now = Date.now();
+    if (!opts.force && lastSpeak.id === id && now - lastSpeak.at < 8000) return;
+    lastSpeak = { id: id, at: now };
+    showBubble(text);
+    if (!settings.voice || !settings.sound) return;
+    try {
+      if (!voiceAudio) voiceAudio = new Audio();
+      voiceAudio.onerror = function () { speakWithDevice(text); };
+      voiceAudio.pause();
+      voiceAudio.currentTime = 0;
+      var recorded = window.MJ_VOICE && window.MJ_VOICE[id];
+      voiceAudio.src = recorded ? recorded : './' + id + '.mp3';
+      var attempt = voiceAudio.play();
+      if (attempt && typeof attempt.catch === 'function') attempt.catch(function () { speakWithDevice(text); });
+    } catch (error) {
+      speakWithDevice(text);
+    }
+  }
+
+  /* ---------- الثيمات ومجموعات الرموز ---------- */
+
+  function unlockedThemes() {
+    return E.unlockedThemes(save, { dailyStreak: daily.streak, challengeBest: settings.challengeBest }, save.achievements);
+  }
+
+  function unlockedTileSets() {
+    return E.unlockedTileSets(save, { dailyStreak: daily.streak, challengeBest: settings.challengeBest }, save.achievements);
+  }
+
+  function activeTheme() {
+    var unlocked = unlockedThemes();
+    if (unlocked.indexOf(settings.theme) === -1) settings.theme = 'pharaoh';
+    return settings.theme;
+  }
+
+  /* "auto" معناها إن كل عالم بيرسم برموزه؛ ولو اللاعب اختار مجموعة فتحها، بتتستخدم في كل حاجة. */
+  function activeTileSet() {
+    if (settings.tileSet !== 'auto') {
+      if (unlockedTileSets().indexOf(settings.tileSet) !== -1) return settings.tileSet;
+      settings.tileSet = 'auto';
+    }
+    return E.worldById(state.world).tileSet;
+  }
+
+  function applyTheme() {
+    var theme = E.themeById(activeTheme());
     document.documentElement.setAttribute('data-theme', theme.id);
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', theme.color);
+    persistSettings();
+  }
+
+  /* يعيد بناء اللوح الحالي بنفس المرحلة بعد تغيير الرموز. */
+  function reloadBoard() {
+    if (state.mode === 'challenge') { startChallenge(); return; }
+    if (state.mode === 'duo') { startDuo(); return; }
+    if (state.mode === 'daily') { startDaily(); return; }
+    resetBoardState();
+    board = E.makeBoard(state.level, state.world);
+    builtKey = '';
+    startClock();
+    render();
+  }
+
+  function buildChips() {
     if (el.themes) {
-      var chips = el.themes.querySelectorAll('button');
-      for (var i = 0; i < chips.length; i += 1) {
-        var active = chips[i].getAttribute('data-theme') === theme.id;
-        chips[i].setAttribute('aria-pressed', String(active));
-        chips[i].className = 'mj-chip' + (active ? ' mj-chip-on' : '');
-      }
-    }
-    writeStore(STORE_SETTINGS, settings);
-  }
-
-  function buildThemeChips() {
-    if (!el.themes) return;
-    THEMES.forEach(function (theme) {
-      var button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'mj-chip';
-      button.setAttribute('data-theme', theme.id);
-      button.setAttribute('aria-pressed', 'false');
-      button.textContent = theme.name;
-      button.addEventListener('click', function () {
-        applyTheme(theme.id);
-        play('pick');
+      el.themes.innerHTML = '';
+      var unlocked = unlockedThemes();
+      E.THEMES.forEach(function (theme) {
+        var locked = unlocked.indexOf(theme.id) === -1;
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'mj-chip' + (settings.theme === theme.id ? ' mj-chip-on' : '') + (locked ? ' mj-chip-locked' : '');
+        button.setAttribute('data-theme', theme.id);
+        button.setAttribute('aria-pressed', String(settings.theme === theme.id));
+        button.textContent = locked ? theme.name + ' 🔒' : theme.name;
+        button.addEventListener('click', function () {
+          if (locked) {
+            openAchievements();
+            return;
+          }
+          settings.theme = theme.id;
+          applyTheme();
+          buildChips();
+          play('pick');
+        });
+        el.themes.appendChild(button);
       });
-      el.themes.appendChild(button);
-    });
+    }
+
+    if (el.tileSets) {
+      el.tileSets.innerHTML = '';
+      var unlockedSets = unlockedTileSets();
+      var options = [{ id: 'auto', name: 'تلقائي' }].concat(E.TILE_SET_ORDER.map(function (id) { return { id: id, name: E.TILE_SETS[id].name }; }));
+      options.forEach(function (option) {
+        var locked = option.id !== 'auto' && unlockedSets.indexOf(option.id) === -1;
+        var chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'mj-chip' + (settings.tileSet === option.id ? ' mj-chip-on' : '') + (locked ? ' mj-chip-locked' : '');
+        chip.setAttribute('data-tileset', option.id);
+        chip.textContent = locked ? option.name + ' 🔒' : option.name;
+        chip.addEventListener('click', function () {
+          if (locked) { openAchievements(); return; }
+          settings.tileSet = option.id;
+          persistSettings();
+          buildChips();
+          reloadBoard();
+          play('pick');
+        });
+        el.tileSets.appendChild(chip);
+      });
+    }
+
+    if (el.worlds) {
+      el.worlds.innerHTML = '';
+      E.WORLDS.forEach(function (world) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'mj-world' + (state.world === world.id && state.mode === 'levels' ? ' mj-world-on' : '');
+        button.setAttribute('data-world', world.id);
+        var done = Math.max(0, worldState(world.id).level - 1);
+        var stars = 0;
+        var map = worldState(world.id).stars || {};
+        Object.keys(map).forEach(function (key) { stars += Math.floor(map[key]) || 0; });
+        button.innerHTML = '<span class="mj-world-name">' + world.name + '</span>'
+          + '<span class="mj-world-meta">' + toArabic(done) + ' من ' + toArabic(world.levels) + ' · ' + starsMark(Math.min(3, Math.round(stars / 5))) + ' ' + toArabic(stars) + '</span>';
+        button.addEventListener('click', function () {
+          if (state.mode !== 'levels' || state.world !== world.id) goWorld(world.id);
+        });
+        el.worlds.appendChild(button);
+      });
+    }
   }
 
-  function syncSwitches() {
-    if (el.sound) {
-      el.sound.setAttribute('aria-pressed', String(settings.sound));
-      el.sound.className = 'mj-chip mj-chip-icon' + (settings.sound ? ' mj-chip-on' : '');
-      el.sound.querySelector('span').textContent = settings.sound ? '🔊' : '🔇';
-    }
-    if (el.haptics) {
-      el.haptics.setAttribute('aria-pressed', String(settings.haptics));
-      el.haptics.className = 'mj-chip mj-chip-icon' + (settings.haptics ? ' mj-chip-on' : '');
-      el.haptics.querySelector('span').textContent = settings.haptics ? '📳' : '🚫';
-    }
+  function updateTileSetChips() {
+    if (!el.legend) return;
+    var set = E.tileSetById(board ? board.tileSet : activeTileSet());
+    el.legend.textContent = 'الرموز (' + set.name + '): ' + set.motifs.map(function (m) { return m.name; }).join('، ') + '.';
   }
 
   /* ---------- الوقت ---------- */
@@ -290,36 +478,140 @@
 
   /* ---------- الحفظ ---------- */
 
-  function saveProgress() {
-    progress.level = state.level;
-    progress.finished = state.runFinished;
-    if (!writeStore(STORE_PROGRESS, { level: progress.level, finished: progress.finished, best: progress.best, stars: progress.stars })) {
-      storageOk = false;
-    }
-  }
-
-  function saveDaily() {
-    writeStore(STORE_DAILY, daily);
-  }
-
-  function noteBest(level, ms) {
-    var current = progress.best[level];
+  function noteBest(worldId, level, ms) {
+    var entry = worldState(worldId);
+    var current = entry.best[level];
     if (typeof current !== 'number' || ms < current) {
-      progress.best[level] = ms;
-      var keys = Object.keys(progress.best);
-      if (keys.length > 300) {
+      entry.best[level] = ms;
+      var keys = Object.keys(entry.best);
+      if (keys.length > KEEP_BEST) {
         keys.sort(function (a, b) { return Number(a) - Number(b); });
-        keys.slice(0, keys.length - KEEP_BEST).forEach(function (key) { delete progress.best[key]; });
+        keys.slice(0, keys.length - KEEP_BEST).forEach(function (key) { delete entry.best[key]; });
       }
     }
-    return progress.best[level];
+    return entry.best[level];
+  }
+
+  function noteStars(worldId, level, stars) {
+    var entry = worldState(worldId);
+    if (stars > (Math.floor(entry.stars[level]) || 0)) entry.stars[level] = stars;
+  }
+
+  /* ---------- الإنجازات ---------- */
+
+  function extras() {
+    return { dailyStreak: daily.streak, challengeBest: settings.challengeBest };
+  }
+
+  function checkAchievements() {
+    var fresh = E.freshAchievements(save, extras(), save.achievements);
+    if (!fresh.length) return;
+    fresh.forEach(function (item) {
+      save.achievements[item.id] = new Date().toISOString();
+    });
+    persist();
+    buildChips();
+    var names = fresh.map(function (item) {
+      var reward = item.reward;
+      var what = reward.type === 'theme' ? E.themeById(reward.id).name : E.tileSetById(reward.id).name;
+      return item.title + ' → ' + (reward.type === 'theme' ? 'ثيم ' : 'رموز ') + what;
+    });
+    toast('إنجاز جديد: ' + names.join(' · '));
+    speak('achievement', { force: true });
+  }
+
+  function openAchievements() {
+    var list = E.achievementStatus(save, extras(), save.achievements);
+    var html = '<ul class="mj-list">';
+    list.forEach(function (item) {
+      var reward = item.reward;
+      var rewardName = reward.type === 'theme' ? 'ثيم ' + E.themeById(reward.id).name : 'رموز ' + E.tileSetById(reward.id).name;
+      var pct = Math.round((item.value / item.goal) * 100);
+      html += '<li class="mj-list-item' + (item.unlocked ? ' mj-list-done' : '') + '">'
+        + '<div class="mj-list-head"><span>' + (item.unlocked ? '✓ ' : '') + item.title + '</span><span class="mj-list-reward">' + rewardName + '</span></div>'
+        + '<div class="mj-list-desc">' + item.desc + ' · ' + toArabic(item.value) + '/' + toArabic(item.goal) + '</div>'
+        + '<div class="mj-bar"><span style="width:' + pct + '%"></span></div>'
+        + '</li>';
+    });
+    html += '</ul>';
+    openModal('الإنجازات', html);
+  }
+
+  /* ---------- نتايج اللاعب ---------- */
+
+  function openResults() {
+    var world = E.worldById(state.world);
+    var entry = worldState(world.id);
+    var levels = Object.keys(entry.stars).map(Number).sort(function (a, b) { return a - b; });
+    var totalStars = 0;
+    levels.forEach(function (level) { totalStars += Math.floor(entry.stars[level]) || 0; });
+    var html = '<p class="mj-modal-line">' + world.name + ' · ' + toArabic(levels.length) + ' مرحلة خلصتها · ' + toArabic(totalStars) + ' نجمة</p>';
+    if (!levels.length) {
+      html += '<p class="mj-modal-line">لسه ما خلصتش مرحلة في العالم ده. ابدأ وارجع هنا تشوف أحسن أوقاتك.</p>';
+    } else {
+      html += '<div class="mj-table"><div class="mj-table-head"><span>المرحلة</span><span>النجوم</span><span>أحسن وقت</span></div>';
+      levels.slice().reverse().forEach(function (level) {
+        var stars = Math.floor(entry.stars[level]) || 0;
+        var best = entry.best[level];
+        html += '<div class="mj-table-row"><span>' + toArabic(level) + '</span><span class="mj-stars-cell">' + starsMark(stars) + '</span><span>' + (typeof best === 'number' ? clockText(best) : '—') + '</span></div>';
+      });
+      html += '</div>';
+    }
+    var others = E.WORLDS.filter(function (w) { return w.id !== world.id; }).map(function (w) {
+      var e2 = worldState(w.id);
+      var count = Object.keys(e2.stars).length;
+      return w.name + ': ' + toArabic(count) + ' مرحلة';
+    }).join(' · ');
+    html += '<p class="mj-modal-line mj-modal-dim">' + others + '</p>';
+    openModal('نتايجي', html);
+  }
+
+  function openModal(title, html) {
+    if (!el.modal) return;
+    el.modalTitle.textContent = title;
+    el.modalBody.innerHTML = html;
+    el.modal.hidden = false;
+  }
+
+  function closeModal() {
+    if (el.modal) el.modal.hidden = true;
+  }
+
+  function toast(text) {
+    if (!el.toast) return;
+    el.toast.textContent = text;
+    el.toast.hidden = false;
+    el.toast.classList.add('mj-toast-on');
+    window.setTimeout(function () {
+      if (el.toast) {
+        el.toast.classList.remove('mj-toast-on');
+        el.toast.hidden = true;
+      }
+    }, 3600);
   }
 
   /* ---------- اللوح ---------- */
 
+  function starsMark(count) {
+    var n = Math.max(0, Math.min(3, Math.floor(count) || 0));
+    var out = '';
+    for (var i = 0; i < 3; i += 1) out += i < n ? '★' : '☆';
+    return out;
+  }
+
+  function glyph(motif) {
+    return '<svg class="mj-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (motif.path || '') + '</svg>';
+  }
+
+  var SKYLINE = '<svg class="mj-skyline" viewBox="0 0 336 336" preserveAspectRatio="none" aria-hidden="true" focusable="false">'
+    + '<circle cx="252" cy="78" r="26"/><path d="M34 302 112 176 190 302Z"/><path d="M150 302 208 210 266 302Z"/>'
+    + '<path d="M236 302 274 244 312 302Z"/><path class="mj-horizon" d="M0 302h336"/></svg>';
+
   function boardKey() {
     if (state.mode === 'challenge') return 'challenge:' + board.seed;
-    return state.mode + ':' + (state.mode === 'daily' ? board.seed : state.level);
+    if (state.mode === 'duo') return 'duo:' + state.world + ':' + state.duoLevel + ':' + board.seed;
+    if (state.mode === 'daily') return 'daily:' + board.seed;
+    return 'levels:' + state.world + ':' + state.level;
   }
 
   function buildBoardDom() {
@@ -334,7 +626,7 @@
       button.type = 'button';
       button.className = 'mj-tile';
       button.dataset.key = tile.key;
-      button.innerHTML = glyph(tile.motif.id);
+      button.innerHTML = glyph(tile.motif);
       return button;
     });
     tileButtons.clear();
@@ -379,15 +671,11 @@
     return 'سلسلة ' + toArabic(daily.streak) + (daily.streak === 1 ? ' يوم' : ' أيام') + (done ? ' · خلصت النهاردة' : '');
   }
 
-  function starsMark(count) {
-    var n = Math.max(0, Math.min(3, Math.floor(count) || 0));
-    var out = '';
-    for (var i = 0; i < 3; i += 1) out += i < n ? '★' : '☆';
-    return out;
-  }
-
-  function levelStars() {
-    return Math.floor(progress.stars[state.level]) || 0;
+  function moveWord(count) {
+    if (count === 1) return 'حركة واحدة';
+    if (count === 2) return 'حركتين';
+    if (count >= 3 && count <= 10) return toArabic(count) + ' حركات';
+    return toArabic(count) + ' حركة';
   }
 
   function pairWord(count) {
@@ -402,44 +690,68 @@
     return 'تحدي ٦٠ ثانية · ' + pairWord(state.challengeScore) + (best ? ' · أفضل ' + pairWord(best) : '');
   }
 
+  function paintDuo() {
+    if (!el.duo) return;
+    if (state.mode !== 'duo') {
+      el.duo.hidden = true;
+      return;
+    }
+    el.duo.hidden = false;
+    el.duoA.textContent = 'لاعب ١ · ' + pairWord(state.duoScores[0]);
+    el.duoB.textContent = 'لاعب ٢ · ' + pairWord(state.duoScores[1]);
+    el.duoA.className = 'mj-duo-player' + (state.duoTurn === 0 && !state.duoDone ? ' mj-duo-on' : '');
+    el.duoB.className = 'mj-duo-player' + (state.duoTurn === 1 && !state.duoDone ? ' mj-duo-on' : '');
+  }
+
   function render() {
     var levelDone = state.cleared.length === board.tiles && board.tiles > 0;
-    var lastLevel = state.mode === 'levels' && state.level === E.TOTAL_LEVELS;
-    var finished = levelDone && lastLevel;
+    var world = E.worldById(state.world);
+    var entry = worldState(world.id);
+    var lastLevel = state.mode === 'levels' && state.level === world.levels;
 
     if (builtKey !== boardKey()) {
       builtKey = boardKey();
       buildBoardDom();
     }
     paintBoard();
+    paintDuo();
 
     if (state.mode === 'challenge') {
       el.fact.textContent = challengeLine();
+    } else if (state.mode === 'duo') {
+      el.fact.textContent = 'اتنين على الموبايل · المرحلة ' + toArabic(state.duoLevel) + ' من ' + toArabic(E.worldById(state.world).levels) + ' · ' + toArabic(board.tiles) + ' طوبة' + shapeLine();
     } else if (state.mode === 'daily') {
       el.fact.textContent = 'تحدي اليوم · ' + toArabic(board.tiles) + ' طوبة' + shapeLine() + ' · ' + dailyStreakLine();
     } else {
-      var earned = levelStars();
-      el.fact.textContent = 'المرحلة ' + toArabic(state.level) + ' من ' + toArabic(E.TOTAL_LEVELS) + ' · ' + toArabic(board.tiles) + ' طوبة' + shapeLine() + (earned ? ' · ' + starsMark(earned) : '');
+      var earned = Math.floor(entry.stars[state.level]) || 0;
+      el.fact.textContent = world.name + ' · المرحلة ' + toArabic(state.level) + ' من ' + toArabic(world.levels) + ' · ' + toArabic(board.tiles) + ' طوبة' + shapeLine() + (earned ? ' · ' + starsMark(earned) : '');
     }
 
-    var winShowing = state.runFinished || (state.mode === 'daily' && levelDone) || (state.mode === 'challenge' && state.challengeDone);
+    var winShowing = (state.mode === 'daily' && levelDone)
+      || (state.mode === 'challenge' && state.challengeDone)
+      || (state.mode === 'duo' && state.duoDone)
+      || (state.mode === 'levels' && levelDone && lastLevel);
+
     if (winShowing) {
       el.play.hidden = true;
       el.win.hidden = false;
-      if (state.mode === 'challenge') {
+      if (state.mode === 'duo') {
+        var a = state.duoScores[0];
+        var b = state.duoScores[1];
+        el.winTitle.textContent = a === b ? 'تعادل!' : (a > b ? 'لاعب ١ كسب!' : 'لاعب ٢ كسب!');
+        el.winLine.textContent = 'لاعب ١: ' + pairWord(a) + ' · لاعب ٢: ' + pairWord(b);
+      } else if (state.mode === 'challenge') {
         el.winTitle.textContent = state.challengeScore > 0 ? 'خلصت الستين ثانية!' : 'الوقت خلص';
         el.winLine.textContent = 'جمعت ' + pairWord(state.challengeScore) + ' · أفضل نتيجة ' + pairWord(settings.challengeBest || 0);
       } else if (state.mode === 'daily') {
         el.winTitle.textContent = 'تحدي اليوم خلص!';
         el.winLine.textContent = 'خلصته في ' + moveWord(state.moves) + ' و' + clockText(state.finalMs) + ' · ' + dailyStreakLine();
       } else {
-        el.winTitle.textContent = 'خلصت الـ' + toArabic(E.TOTAL_LEVELS) + ' مرحلة!';
-        el.winLine.textContent = finished
-          ? 'آخر مرحلة خلصت في ' + moveWord(state.moves) + ' و' + clockText(state.finalMs) + ' · ' + starsMark(state.stars)
-          : 'وصلت لآخر مرحلة وخلصتها.';
+        el.winTitle.textContent = 'خلصت ' + world.name + ' كله!';
+        el.winLine.textContent = 'آخر مرحلة خلصت في ' + moveWord(state.moves) + ' و' + clockText(state.finalMs) + ' · ' + starsMark(state.stars);
       }
       el.back.hidden = state.mode === 'levels';
-      el.again.textContent = state.mode === 'challenge' ? 'العب تاني' : 'ابدأ من الأول';
+      el.again.textContent = state.mode === 'duo' ? 'العبة تانية' : (state.mode === 'challenge' ? 'العب تاني' : 'ابدأ من الأول');
     } else {
       el.play.hidden = false;
       el.win.hidden = true;
@@ -451,9 +763,11 @@
             ? 'دوّر على الطوبة اللي زيها.'
             : state.mode === 'challenge'
               ? 'اجمع أكبر عدد من الأزواج قبل ما الوقت يخلص.'
-              : state.mode === 'levels' && state.resumedFrom > 1
-                ? 'كمّلت من المرحلة ' + toArabic(state.resumedFrom) + '.'
-                : 'دوس على طوبة، وبعدين على اللي زيها.';
+              : state.mode === 'duo'
+                ? 'دور لاعب ' + toArabic(state.duoTurn + 1) + ': دوس على طوبة وبعدين على اللي زيها.'
+                : state.mode === 'levels' && state.resumedFrom > 1
+                  ? 'كمّلت من المرحلة ' + toArabic(state.resumedFrom) + '.'
+                  : 'دوس على طوبة، وبعدين على اللي زيها.';
       el.moves.textContent = state.mode === 'challenge' ? 'الأزواج ' + toArabic(state.challengeScore) : 'الحركات ' + toArabic(state.moves);
       el.restart.textContent = state.confirmRestart ? 'متأكد؟ دوس تاني' : 'ابدأ من الأول';
       el.daily.textContent = daily.lastDone === E.todayString() ? 'تحدي اليوم ✓' : 'تحدي اليوم';
@@ -461,13 +775,7 @@
 
     el.note.textContent = storageOk ? '' : 'مش قادر يحفظ التقدم على الجهاز ده، التقدم بيضيع لو قفلت الصفحة.';
     paintClock();
-  }
-
-  function moveWord(count) {
-    if (count === 1) return 'حركة واحدة';
-    if (count === 2) return 'حركتين';
-    if (count >= 3 && count <= 10) return toArabic(count) + ' حركات';
-    return toArabic(count) + ' حركة';
+    updateTileSetChips();
   }
 
   function clearTimers() {
@@ -482,18 +790,37 @@
     state.wrong = [];
     state.moves = 0;
     state.confirmRestart = false;
+    state.stars = 0;
+    state.duoDone = false;
+  }
+
+  function goWorld(worldId) {
+    state.mode = 'levels';
+    state.world = worldId;
+    settings.world = worldId;
+    state.level = worldState(worldId).level;
+    state.resumedFrom = 0;
+    resetBoardState();
+    board = E.makeBoard(state.level, worldId);
+    builtKey = '';
+    persistSettings();
+    persist();
+    buildChips();
+    startClock();
+    render();
+    speak('start');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function goLevel(level) {
     state.mode = 'levels';
     state.level = level;
+    worldState(state.world).level = level;
     state.resumedFrom = 0;
-    state.runFinished = false;
-    state.stars = 0;
     resetBoardState();
-    board = E.makeBoard(level);
+    board = E.makeBoard(level, state.world);
     builtKey = '';
-    saveProgress();
+    persist();
     startClock();
     render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -501,9 +828,7 @@
 
   function startDaily() {
     state.mode = 'daily';
-    state.runFinished = false;
     state.resumedFrom = 0;
-    state.stars = 0;
     resetBoardState();
     board = E.makeDailyBoard(E.todayString());
     builtKey = '';
@@ -512,18 +837,31 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  /* تحدي الستين ثانية: لوح ٤٨ طوبة، والنتيجة عدد الأزواج قبل ما الوقت يخلص. */
   function startChallenge() {
     state.mode = 'challenge';
-    state.runFinished = false;
     state.resumedFrom = 0;
-    state.stars = 0;
     resetBoardState();
     state.challengeScore = 0;
     state.challengeDone = false;
-    board = E.makeChallengeBoard(Date.now());
+    board = E.makeChallengeBoard(Date.now(), activeTileSet());
     builtKey = '';
     state.challengeEndsAt = Date.now() + E.CHALLENGE_SECONDS * 1000;
+    startClock();
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* لعب اتنين على موبايل واحد: بيلعبوا الخمس مراحل بالتبادل، واللي يعمل زوج بيكمل دوره. */
+  function startDuo() {
+    state.mode = 'duo';
+    state.resumedFrom = 0;
+    resetBoardState();
+    state.duoTurn = 0;
+    state.duoLevel = 1;
+    state.duoScores = [0, 0];
+    state.duoDone = false;
+    board = E.makeBoard(1, state.world);
+    builtKey = '';
     startClock();
     render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -536,27 +874,24 @@
     stopClock();
     if (state.challengeScore > (settings.challengeBest || 0)) {
       settings.challengeBest = state.challengeScore;
-      writeStore(STORE_SETTINGS, settings);
+      persistSettings();
     }
     play(clearedAll ? 'daily' : 'wrong');
     buzz(clearedAll ? [16, 60, 16, 60, 40] : [40, 70, 40]);
     render();
+    speak('challengeEnd');
+    checkAchievements();
   }
 
   function restart() {
-    if (state.mode === 'daily') {
-      startDaily();
-      return;
-    }
-    if (state.mode === 'challenge') {
-      startChallenge();
-      return;
-    }
+    if (state.mode === 'daily') { startDaily(); return; }
+    if (state.mode === 'challenge') { startChallenge(); return; }
+    if (state.mode === 'duo') { startDuo(); return; }
     goLevel(1);
   }
 
   function backToLevels() {
-    goLevel(progress.level || 1);
+    goLevel(worldState(state.world).level || 1);
   }
 
   function afterClear() {
@@ -564,6 +899,26 @@
     if (state.mode === 'challenge') {
       state.challengeScore = Math.floor(state.cleared.length / 2);
       endChallenge(true);
+      return;
+    }
+    if (state.mode === 'duo') {
+      var duoWorld = E.worldById(state.world);
+      play('level');
+      buzz([16, 60, 16, 60, 40]);
+      if (state.duoLevel >= duoWorld.levels) {
+        state.duoDone = true;
+        stopClock();
+        render();
+        speak('duoEnd');
+        return;
+      }
+      state.duoLevel += 1;
+      state.cleared = [];
+      state.picked = [];
+      board = E.makeBoard(state.duoLevel, state.world);
+      builtKey = '';
+      render();
+      speak('duo', { force: true });
       return;
     }
     state.finalMs = elapsedMs();
@@ -575,27 +930,35 @@
         daily.streak = daily.lastDone === yesterday ? daily.streak + 1 : 1;
         daily.lastDone = today;
       }
-      saveDaily();
+      writeStore(STORE_DAILY, daily);
       play('daily');
       buzz([16, 60, 16, 60, 40]);
       render();
+      speak('levelDone');
+      checkAchievements();
       return;
     }
+    var world = E.worldById(state.world);
     var stars = E.starsFor(board.tiles, state.finalMs);
     state.stars = stars;
-    if (stars > (Math.floor(progress.stars[state.level]) || 0)) progress.stars[state.level] = stars;
-    noteBest(state.level, state.finalMs);
+    noteStars(state.world, state.level, stars);
+    noteBest(state.world, state.level, state.finalMs);
     play('level');
     buzz([14, 50, 14, 50, 30]);
     showStars(stars);
-    if (state.level === E.TOTAL_LEVELS) {
-      state.runFinished = true;
-      saveProgress();
+    speak(stars === 3 ? 'perfect' : 'levelDone');
+    if (state.level >= world.levels) {
+      worldState(state.world).finished = true;
+      persist();
       render();
+      checkAchievements();
+      speak('worldDone', { force: true });
       return;
     }
-    saveProgress();
+    worldState(state.world).level = state.level + 1;
+    persist();
     render();
+    checkAchievements();
     advanceTimer = window.setTimeout(function () {
       advanceTimer = null;
       goLevel(state.level + 1);
@@ -606,6 +969,7 @@
     var levelDone = state.cleared.length === board.tiles;
     if (levelDone || state.wrong.length > 0) return;
     if (state.mode === 'challenge' && state.challengeDone) return;
+    if (state.mode === 'duo' && state.duoDone) return;
     if (state.cleared.indexOf(tile.key) !== -1) return;
 
     var already = state.picked.indexOf(tile.key);
@@ -634,11 +998,12 @@
       state.picked = [];
       state.cleared.push(firstKey, tile.key);
       if (state.mode === 'challenge') state.challengeScore += 1;
+      if (state.mode === 'duo') state.duoScores[state.duoTurn] += 1;
       play('match');
       buzz(18);
       render();
-      burst(firstButton, first.motif.id);
-      burst(secondButton, tile.motif.id);
+      burst(firstButton);
+      burst(secondButton);
       afterClear();
       return;
     }
@@ -646,12 +1011,16 @@
     state.wrong = [firstKey, tile.key];
     play('wrong');
     buzz([26, 40, 26]);
+    if (state.mode === 'duo') {
+      state.duoTurn = state.duoTurn === 0 ? 1 : 0;
+    }
     render();
     wrongTimer = window.setTimeout(function () {
       wrongTimer = null;
       state.wrong = [];
       state.picked = [];
       render();
+      if (state.mode === 'duo') speak('duo');
     }, 620);
   }
 
@@ -675,8 +1044,6 @@
     return layer;
   }
 
-  /* شرارات ذهبية حوالين الطوبتين اللي اتطابقوا. الطبقة كلها pointer-events: none
-     عشان ما توقفش الضغط على الطوبات اللي تحتها. */
   function burst(button) {
     if (!button || reducedMotion()) return;
     var layer = burstLayer();
@@ -726,6 +1093,15 @@
   /* ---------- المشاركة كصورة ---------- */
 
   function sharePayload() {
+    if (state.mode === 'duo') {
+      return {
+        headline: 'اتنين على الموبايل',
+        big: toArabic(state.duoScores[0]) + ' - ' + toArabic(state.duoScores[1]),
+        caption: 'لاعب ١ ولاعب ٢',
+        detail: state.duoScores[0] === state.duoScores[1] ? 'تعادل' : (state.duoScores[0] > state.duoScores[1] ? 'لاعب ١ كسب' : 'لاعب ٢ كسب'),
+        stars: 0
+      };
+    }
     if (state.mode === 'challenge') {
       return {
         headline: 'تحدي ٦٠ ثانية',
@@ -744,8 +1120,9 @@
         stars: 0
       };
     }
+    var world = E.worldById(state.world);
     return {
-      headline: 'المرحلة ' + toArabic(state.level) + ' من ' + toArabic(E.TOTAL_LEVELS),
+      headline: world.name + ' · المرحلة ' + toArabic(state.level),
       big: clockText(state.finalMs),
       caption: toArabic(board.tiles) + ' طوبة' + shapeLine(),
       detail: moveWord(state.moves),
@@ -754,6 +1131,7 @@
   }
 
   function shareText() {
+    if (state.mode === 'duo') return 'لعبنا ماهجونج اتنين على موبايل واحد: ' + toArabic(state.duoScores[0]) + ' - ' + toArabic(state.duoScores[1]) + '.';
     if (state.mode === 'challenge') return 'جمعت ' + pairWord(state.challengeScore) + ' في تحدي الستين ثانية في ماهجونج.';
     if (state.mode === 'daily') return 'خلصت تحدي اليوم في ماهجونج في ' + clockText(state.finalMs) + '.';
     return 'خلصت المرحلة ' + toArabic(state.level) + ' في ماهجونج في ' + clockText(state.finalMs) + ' و' + starsMark(state.stars) + '.';
@@ -808,18 +1186,18 @@
     ctx.fillText(payload.headline, canvas.width / 2, 292);
 
     ctx.fillStyle = light;
-    ctx.font = '700 190px ' + font;
-    ctx.fillText(payload.big, canvas.width / 2, 590);
+    ctx.font = '700 180px ' + font;
+    ctx.fillText(payload.big, canvas.width / 2, 580);
 
     ctx.fillStyle = gold;
     ctx.font = '500 44px ' + font;
-    ctx.fillText(payload.caption, canvas.width / 2, 690);
+    ctx.fillText(payload.caption, canvas.width / 2, 680);
 
     if (payload.stars > 0) {
       var gap = 150;
       var startX = canvas.width / 2 - gap;
       for (var s = 0; s < 3; s += 1) {
-        drawStar(ctx, startX + s * gap, 850, 56, 24);
+        drawStar(ctx, startX + s * gap, 840, 56, 24);
         if (s < payload.stars) {
           ctx.fillStyle = gold;
           ctx.fill();
@@ -833,7 +1211,7 @@
 
     ctx.fillStyle = light;
     ctx.font = '400 40px ' + font;
-    ctx.fillText(payload.detail, canvas.width / 2, payload.stars > 0 ? 990 : 850);
+    ctx.fillText(payload.detail, canvas.width / 2, payload.stars > 0 ? 980 : 850);
 
     ctx.fillStyle = gold;
     ctx.font = '400 34px ' + font;
@@ -949,55 +1327,75 @@
     }, 5000);
   });
 
-  el.daily.addEventListener('click', function () {
-    startDaily();
-  });
-
-  el.challenge.addEventListener('click', function () {
-    startChallenge();
-  });
-
-  el.share.addEventListener('click', function () {
-    shareResult();
-  });
-
-  el.again.addEventListener('click', function () {
-    restart();
-  });
-
-  el.back.addEventListener('click', function () {
-    backToLevels();
-  });
+  el.daily.addEventListener('click', function () { startDaily(); });
+  el.challenge.addEventListener('click', function () { startChallenge(); });
+  el.duoBtn.addEventListener('click', function () { startDuo(); });
+  el.achievementsBtn.addEventListener('click', function () { openAchievements(); });
+  el.resultsBtn.addEventListener('click', function () { openResults(); });
+  el.share.addEventListener('click', function () { shareResult(); });
+  el.again.addEventListener('click', function () { restart(); });
+  el.back.addEventListener('click', function () { backToLevels(); });
+  if (el.modalClose) el.modalClose.addEventListener('click', function () { closeModal(); });
+  if (el.modal) el.modal.addEventListener('click', function (event) { if (event.target === el.modal) closeModal(); });
 
   el.sound.addEventListener('click', function () {
     settings.sound = !settings.sound;
-    writeStore(STORE_SETTINGS, settings);
+    persistSettings();
     syncSwitches();
     if (settings.sound) play('pick');
   });
 
   el.haptics.addEventListener('click', function () {
     settings.haptics = !settings.haptics;
-    writeStore(STORE_SETTINGS, settings);
+    persistSettings();
     syncSwitches();
     buzz(20);
   });
 
+  if (el.voice) {
+    el.voice.addEventListener('click', function () {
+      settings.voice = !settings.voice;
+      persistSettings();
+      syncSwitches();
+      if (settings.voice) speak('start', { force: true });
+    });
+  }
+
+  function syncSwitches() {
+    if (el.sound) {
+      el.sound.setAttribute('aria-pressed', String(settings.sound));
+      el.sound.className = 'mj-chip mj-chip-icon' + (settings.sound ? ' mj-chip-on' : '');
+      el.sound.querySelector('span').textContent = settings.sound ? '🔊' : '🔇';
+    }
+    if (el.haptics) {
+      el.haptics.setAttribute('aria-pressed', String(settings.haptics));
+      el.haptics.className = 'mj-chip mj-chip-icon' + (settings.haptics ? ' mj-chip-on' : '');
+      el.haptics.querySelector('span').textContent = settings.haptics ? '📳' : '🚫';
+    }
+    if (el.voice) {
+      el.voice.setAttribute('aria-pressed', String(settings.voice));
+      el.voice.className = 'mj-chip mj-chip-icon' + (settings.voice ? ' mj-chip-on' : '');
+      el.voice.querySelector('span').textContent = settings.voice ? '🗣️' : '🤐';
+    }
+  }
+
   /* ---------- التشغيل ---------- */
 
-  buildThemeChips();
-  applyTheme(settings.theme);
+  applyTheme();
+  buildChips();
   syncSwitches();
 
-  if (state.runFinished) {
-    board = E.makeBoard(E.TOTAL_LEVELS);
-  } else {
-    board = E.makeBoard(state.level);
-  }
+  state.level = worldState(state.world).level;
+  state.resumedFrom = state.level > 1 ? state.level : 0;
+  board = E.makeBoard(state.level, state.world);
   state.finalMs = 0;
   state.startedAt = Date.now();
   render();
   startClock();
+  persist();
+  checkAchievements();
+
+  window.setTimeout(function () { speak('idle'); }, 6000);
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
