@@ -10,6 +10,8 @@
   var GROWTH_LEVEL = 27; /* المرحلة ٢٧ أول مرحلة بـ ٦٠ طوبة */
   var TOP_SIZES = [60, 54, 48, 56, 52, 58];
   var DAILY_TILES = 36;
+  var CHALLENGE_SECONDS = 60;
+  var CHALLENGE_TILES = 48;
 
   var MOTIFS = [
     { id: 'ankh', name: 'عنخ' },
@@ -255,6 +257,27 @@
     return makeBoardFrom(level, tilesForLevel(level), shapeForLevel(level));
   }
 
+  /* نجوم المرحلة: ٣ لو خلصتها بسرعة، ٢ لو في وقت متوسط، ١ لو أخدت وقتك.
+     الوقت بيزيد مع عدد الطوبات عشان المراحل الكبيرة ما تبقاش ظلم. */
+  function parMs(tiles) {
+    return { three: 3000 + tiles * 1400, two: 6000 + tiles * 2600 };
+  }
+
+  function starsFor(tiles, ms) {
+    var par = parMs(tiles);
+    if (typeof ms !== 'number' || !isFinite(ms) || ms <= 0) return 1;
+    if (ms <= par.three) return 3;
+    if (ms <= par.two) return 2;
+    return 1;
+  }
+
+  /* تحدي الستين ثانية: لوح جديد كل مرة، والنتيجة عدد الأزواج اللي خلصتها. */
+  function makeChallengeBoard(seed) {
+    var s = Math.abs(Math.floor(seed || 0)) % 997;
+    var shapes = ['rect', 'diamond', 'pyramid', 'temple', 'wave'];
+    return makeBoardFrom(300000 + s, CHALLENGE_TILES, shapes[s % shapes.length]);
+  }
+
   /* تحدي اليوم: نفس اللوح طول اليوم، وبيتغيّر كل يوم. */
   function dayIndex(dateStr) {
     var parts = String(dateStr).split('-');
@@ -284,6 +307,11 @@
     SHAPE_ORDER: SHAPE_ORDER,
     DAILY_SHAPES: DAILY_SHAPES,
     DAILY_TILES: DAILY_TILES,
+    CHALLENGE_SECONDS: CHALLENGE_SECONDS,
+    CHALLENGE_TILES: CHALLENGE_TILES,
+    parMs: parMs,
+    starsFor: starsFor,
+    makeChallengeBoard: makeChallengeBoard,
     tilesForLevel: tilesForLevel,
     shapeForLevel: shapeForLevel,
     shapeName: shapeName,
