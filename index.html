@@ -24,6 +24,14 @@
     <div class="mj-tools">
       <div class="mj-themes" id="themes" role="group" aria-label="شكل اللعبة"></div>
       <div class="mj-themes" id="tilesets" role="group" aria-label="الرموز"></div>
+      <div class="mj-photo-wrap">
+        <button type="button" class="mj-chip mj-chip-photo" id="photo-btn"><span aria-hidden="true">📷</span> صورتي</button>
+        <div class="mj-photo" id="photo-box" hidden>
+          <img class="mj-photo-img" id="photo-img" alt="صورتك في اللعبة">
+          <button type="button" class="mj-photo-x" id="photo-remove" aria-label="شيل الصورة">✕</button>
+        </div>
+        <input type="file" id="photo-input" accept="image/*" class="mj-photo-input" aria-label="اختار صورة من معرض الموبايل">
+      </div>
       <div class="mj-switches">
         <button type="button" class="mj-chip mj-chip-icon" id="voice" aria-pressed="true" aria-label="صوت الشخصية"><span aria-hidden="true">🗣️</span></button>
         <button type="button" class="mj-chip mj-chip-icon" id="sound" aria-pressed="true" aria-label="الصوت"><span aria-hidden="true">🔊</span></button>
