@@ -1,5 +1,5 @@
 /* يخزّن ملفات اللعبة عشان تفتح من غير نت. */
-const CACHE = 'mahjong-v4';
+const CACHE = 'mahjong-v6';
 const ASSETS = [
   './',
   './index.html',
@@ -39,25 +39,16 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  /* نت الأول: أي تحديث بيوصل فورًا، والمخزّن بيبقى للنت اللي ما فيهوش. */
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const cached = await cache.match(request, { ignoreSearch: true });
-    if (cached) {
-      event.waitUntil((async () => {
-        try {
-          const fresh = await fetch(request);
-          if (fresh && fresh.ok) await cache.put(request, fresh.clone());
-        } catch (error) {
-          /* من غير نت، نكمل من المخزّن */
-        }
-      })());
-      return cached;
-    }
     try {
-      const response = await fetch(request);
-      if (response && response.ok) cache.put(request, response.clone());
-      return response;
+      const fresh = await fetch(request);
+      if (fresh && fresh.ok) await cache.put(request, fresh.clone());
+      return fresh;
     } catch (error) {
+      const cached = await cache.match(request, { ignoreSearch: true });
+      if (cached) return cached;
       if (request.mode === 'navigate') {
         const shell = await cache.match('./index.html');
         if (shell) return shell;
