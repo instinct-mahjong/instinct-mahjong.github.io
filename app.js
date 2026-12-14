@@ -40,6 +40,11 @@
     sound: document.getElementById('sound'),
     haptics: document.getElementById('haptics'),
     voice: document.getElementById('voice'),
+    photoBtn: document.getElementById('photo-btn'),
+    photoBox: document.getElementById('photo-box'),
+    photoImg: document.getElementById('photo-img'),
+    photoRemove: document.getElementById('photo-remove'),
+    photoInput: document.getElementById('photo-input'),
     legend: document.getElementById('legend'),
     duo: document.getElementById('duo'),
     duoA: document.getElementById('duo-a'),
@@ -127,6 +132,7 @@
   settings.haptics = settings.haptics !== false;
   settings.voice = settings.voice !== false;
   settings.challengeBest = Math.max(0, Math.floor(settings.challengeBest) || 0);
+  settings.photo = typeof settings.photo === 'string' && settings.photo.indexOf('data:image/') === 0 ? settings.photo : '';
   settings.theme = E.themeById(settings.theme).id;
   settings.tileSet = settings.tileSet && settings.tileSet !== 'auto' && E.TILE_SETS[settings.tileSet] ? settings.tileSet : 'auto';
   settings.world = E.worldById(settings.world).id;
@@ -1149,7 +1155,7 @@
     ctx.closePath();
   }
 
-  function drawShareCard(payload) {
+  function drawShareCard(payload, photoImg) {
     var canvas = document.createElement('canvas');
     canvas.width = 1080;
     canvas.height = 1350;
@@ -1213,6 +1219,28 @@
     ctx.font = '400 40px ' + font;
     ctx.fillText(payload.detail, canvas.width / 2, payload.stars > 0 ? 980 : 850);
 
+    if (photoImg) {
+      try {
+        var size = 168;
+        var cx = canvas.width - 150;
+        var cy = 150;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, size / 2, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.clip();
+        ctx.drawImage(photoImg, cx - size / 2, cy - size / 2, size, size);
+        ctx.restore();
+        ctx.beginPath();
+        ctx.arc(cx, cy, size / 2 + 5, 0, Math.PI * 2);
+        ctx.strokeStyle = gold;
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      } catch (error) {
+        /* من غير صورة، الكارت بيكمل عادي */
+      }
+    }
+
     ctx.fillStyle = gold;
     ctx.font = '400 34px ' + font;
     ctx.fillText('instinct-mahjong.github.io', canvas.width / 2, canvas.height - 96);
@@ -1263,9 +1291,13 @@
 
   function shareResult() {
     var payload = sharePayload();
-    var canvas = drawShareCard(payload);
-    if (!canvas) return;
+    withPhoto(function (photoImg) {
+      var canvas = drawShareCard(payload, photoImg);
+      if (canvas) shareCanvas(canvas);
+    });
+  }
 
+  function shareCanvas(canvas) {
     var dataUrl = '';
     try { dataUrl = canvas.toDataURL('image/png'); } catch (error) { dataUrl = ''; }
 
@@ -1352,6 +1384,21 @@
     buzz(20);
   });
 
+  if (el.photoBtn) el.photoBtn.addEventListener('click', function () { pickPhoto(); });
+  if (el.photoImg) el.photoImg.addEventListener('click', function () { pickPhoto(); });
+  if (el.photoRemove) {
+    el.photoRemove.addEventListener('click', function (event) {
+      if (event && event.stopPropagation) event.stopPropagation();
+      removePhoto();
+    });
+  }
+  if (el.photoInput) {
+    el.photoInput.addEventListener('change', function () {
+      var file = el.photoInput.files && el.photoInput.files[0];
+      if (file) handlePhotoFile(file);
+    });
+  }
+
   if (el.voice) {
     el.voice.addEventListener('click', function () {
       settings.voice = !settings.voice;
@@ -1379,11 +1426,125 @@
     }
   }
 
+  /* ---------- الصورة الشخصية ---------- */
+
+  function paintPhoto() {
+    var has = Boolean(settings.photo);
+    if (el.photoBox) el.photoBox.hidden = !has;
+    if (el.photoBtn) el.photoBtn.hidden = has;
+    if (has && el.photoImg) el.photoImg.src = settings.photo;
+  }
+
+  function pickPhoto() {
+    if (!el.photoInput) return;
+    try {
+      el.photoInput.value = '';
+      el.photoInput.click();
+    } catch (error) {
+      toast('مش قادر يفتح صور الموبايل');
+    }
+  }
+
+  /* نصغّر الصورة قبل الحفظ، عشان ما تاخدش مساحة كبيرة على الموبايل. */
+  function shrinkPhoto(dataUrl, done) {
+    var settled = false;
+    var finish = function (value) {
+      if (settled) return;
+      settled = true;
+      done(value);
+    };
+    try {
+      var image = new Image();
+      image.onload = function () {
+        try {
+          var max = 512;
+          var width = image.width || max;
+          var height = image.height || max;
+          var scale = Math.min(1, max / Math.max(width, height));
+          var outW = Math.max(1, Math.round(width * scale));
+          var outH = Math.max(1, Math.round(height * scale));
+          var canvas = document.createElement('canvas');
+          canvas.width = outW;
+          canvas.height = outH;
+          var ctx = canvas.getContext && canvas.getContext('2d');
+          if (!ctx) { finish(dataUrl); return; }
+          ctx.drawImage(image, 0, 0, outW, outH);
+          var shrunk = canvas.toDataURL('image/jpeg', 0.82);
+          finish(shrunk && shrunk.indexOf('data:image/') === 0 ? shrunk : dataUrl);
+        } catch (error) {
+          finish(dataUrl);
+        }
+      };
+      image.onerror = function () { finish(dataUrl); };
+      image.src = dataUrl;
+      window.setTimeout(function () { finish(dataUrl); }, 2500);
+    } catch (error) {
+      finish(dataUrl);
+    }
+  }
+
+  function handlePhotoFile(file) {
+    if (!file) return;
+    if (file.size > 15 * 1024 * 1024) {
+      toast('الصورة كبيرة أوي، اختار صورة أصغر من ١٥ ميجا');
+      return;
+    }
+    try {
+      var reader = new FileReader();
+      reader.onload = function () {
+        var raw = String(reader.result || '');
+        if (raw.indexOf('data:image/') !== 0) {
+          toast('الملف ده مش صورة');
+          return;
+        }
+        shrinkPhoto(raw, function (dataUrl) {
+          settings.photo = dataUrl;
+          persistSettings();
+          paintPhoto();
+          toast('صورتك بقت في اللعبة');
+          speak('good');
+        });
+      };
+      reader.onerror = function () { toast('مش قادر أقرا الصورة'); };
+      reader.readAsDataURL(file);
+    } catch (error) {
+      toast('مش قادر أقرا الصورة');
+    }
+  }
+
+  function removePhoto() {
+    settings.photo = '';
+    persistSettings();
+    paintPhoto();
+    toast('شيلنا صورتك من اللعبة');
+  }
+
+  /* بنجهّز الصورة قبل رسم كارت المشاركة. */
+  function withPhoto(done) {
+    if (!settings.photo) { done(null); return; }
+    var settled = false;
+    var finish = function (value) {
+      if (settled) return;
+      settled = true;
+      done(value);
+    };
+    try {
+      var image = new Image();
+      image.onload = function () { finish(image); };
+      image.onerror = function () { finish(null); };
+      image.src = settings.photo;
+      window.setTimeout(function () { finish(null); }, 1500);
+    } catch (error) {
+      finish(null);
+    }
+  }
+
   /* ---------- التشغيل ---------- */
 
   applyTheme();
   buildChips();
   syncSwitches();
+  paintPhoto();
 
   state.level = worldState(state.world).level;
   state.resumedFrom = state.level > 1 ? state.level : 0;
