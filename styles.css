@@ -217,9 +217,11 @@ body {
 }
 
 .mj-board {
+    --mj-cell: 40px;
     position: relative;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(4, var(--mj-cell));
+    grid-auto-rows: var(--mj-cell);
     gap: 9px;
     width: min(100%, 320px);
     margin-inline: auto;
@@ -231,11 +233,10 @@ body {
     transition: background 220ms ease;
 }
 
-.mj-board[data-cols="4"] { gap: 9px; padding: 14px; width: min(100%, 320px); }
-.mj-board[data-cols="5"] { gap: 8px; padding: 12px; width: min(100%, 336px); }
-.mj-board[data-cols="6"] { gap: 7px; padding: 10px; width: min(100%, 348px); }
-.mj-board[data-cols="7"] { gap: 6px; padding: 9px; width: min(100%, 380px); }
-.mj-board[data-cols="8"] { gap: 6px; padding: 9px; width: min(100%, 400px); }
+.mj-board[data-cols="4"] { gap: 8px; padding: 12px; }
+.mj-board[data-cols="6"] { gap: 7px; padding: 11px; }
+.mj-board[data-cols="8"] { gap: 6px; padding: 10px; }
+.mj-board { width: fit-content; max-width: none; }
 
 .mj-skyline {
     position: absolute;
@@ -250,14 +251,15 @@ body {
 .mj-skyline path { fill: var(--mj-sky-hill); stroke: none; }
 .mj-skyline .mj-horizon { fill: none; stroke: var(--mj-sky-hill); stroke-width: 1; }
 
-.mj-cell { aspect-ratio: 1 / 1; visibility: hidden; }
+.mj-cell { width: var(--mj-cell); height: var(--mj-cell); visibility: hidden; }
 
 .mj-tile {
     position: relative;
     z-index: 1;
     display: grid;
     place-items: center;
-    aspect-ratio: 1 / 1;
+    width: var(--mj-cell);
+    height: var(--mj-cell);
     padding: 0;
     border: 1.5px solid var(--mj-tile-border);
     border-radius: 12px;
