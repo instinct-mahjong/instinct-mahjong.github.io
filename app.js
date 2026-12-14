@@ -107,7 +107,9 @@
       entry.level = Math.max(1, Math.min(world.levels, Math.floor(source.level) || 1));
       entry.stars = source.stars && typeof source.stars === 'object' ? source.stars : {};
       entry.best = source.best && typeof source.best === 'object' ? source.best : {};
-      entry.finished = Boolean(source.finished);
+      /* finished كان معناه "خلصت العالم" وقت ما كان ٥ مراحل بس؛ بنتأكد إنه فعلاً
+         وصل لآخر مرحلة، عشان تقدم قديم ما يفتحش إنجازات غلط. */
+      entry.finished = Boolean(source.finished) && entry.level >= world.levels;
       save.worlds[world.id] = entry;
     });
     save.achievements = raw && raw.achievements && typeof raw.achievements === 'object' ? raw.achievements : {};
@@ -123,7 +125,7 @@
     save.worlds.pharaoh.level = Math.max(1, Math.min(E.worldById('pharaoh').levels, level));
     save.worlds.pharaoh.stars = old.stars && typeof old.stars === 'object' ? old.stars : {};
     save.worlds.pharaoh.best = old.best && typeof old.best === 'object' ? old.best : {};
-    save.worlds.pharaoh.finished = Boolean(old.finished);
+    save.worlds.pharaoh.finished = Boolean(old.finished) && save.worlds.pharaoh.level >= E.worldById('pharaoh').levels;
     return save;
   }
 
