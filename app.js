@@ -13,7 +13,7 @@
   var STORE_SETTINGS = 'mahjong-settings.v1';
   var STORE_DAILY = 'mahjong-daily.v1';
   var KEEP_BEST = 2000;
-  var SITE_VERSION = '1.4';
+  var SITE_VERSION = '1.5';
 
   var el = {
     fact: document.getElementById('fact'),
@@ -689,7 +689,15 @@
       el.board.appendChild(cell);
     });
     el.board.dataset.cols = String(board.cols);
-    el.board.style.gridTemplateColumns = 'repeat(' + board.cols + ', minmax(0, 1fr))';
+    var gap = board.cols >= 8 ? 6 : 7;
+    var pad = board.cols >= 8 ? 10 : 11;
+    var avail = (el.board.parentElement && el.board.parentElement.clientWidth) || window.innerWidth;
+    var cell = Math.floor((avail - 40 - 2 * pad - (board.cols - 1) * gap) / board.cols);
+    if (cell > 44) cell = 44;
+    if (cell < 24) cell = 24;
+    el.board.style.setProperty('--mj-cell', cell + 'px');
+    el.board.style.width = (board.cols * cell + (board.cols - 1) * gap + 2 * pad) + 'px';
+    el.board.style.gridTemplateColumns = 'repeat(' + board.cols + ', var(--mj-cell))';
     el.board.setAttribute('aria-label', 'لوح ' + board.tiles + ' طوبة');
   }
 
