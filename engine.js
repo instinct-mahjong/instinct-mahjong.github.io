@@ -7,7 +7,12 @@
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.MJEngine = factory();
 }(typeof self !== 'undefined' ? self : this, function () {
-  var GROWTH_LEVEL = 27; /* في العالم الأول: المرحلة ٢٧ أول مرحلة بـ ٦٠ طوبة */
+  var LEVELS_PER_WORLD = 10000; /* ١٠٠٠٠ مرحلة في كل عالم */
+  var MIN_TILES = 8;
+  var MAX_TILES = 72;
+  var GROWTH_LEVEL = 10; /* أول ١٠ مراحل بتكبر طوبتين كل مرحلة: ٨ → ٢٦ طوبة */
+  var EASY_TILES = MIN_TILES + 2 * (GROWTH_LEVEL - 1);
+  var DUO_LEVELS = 5; /* سلسلة لعب الاتنين: ٥ مراحل بس */
   var DAILY_TILES = 36;
   var CHALLENGE_SECONDS = 60;
   var CHALLENGE_TILES = 48;
@@ -21,11 +26,10 @@
       short: 'فرعوني',
       theme: 'pharaoh',
       tileSet: 'hiero',
-      levels: 5,
+      levels: LEVELS_PER_WORLD,
       offset: 0,
-      tileCounts: [8, 10, 12, 14, 16],
-      levelShapes: ['rect', 'rect', 'diamond', 'temple', 'pyramid'],
-      blurb: 'المعابد والهرم، من أول مرحلة لحد ما اللوح يمتلي.'
+      pace: 0.92,
+      blurb: 'المعابد والهرم، من أول لوح صغير لحد لوح ٧٢ طوبة.'
     },
     {
       id: 'desert',
@@ -33,11 +37,10 @@
       short: 'صحراوي',
       theme: 'sand',
       tileSet: 'desert',
-      levels: 5,
+      levels: LEVELS_PER_WORLD,
       offset: 100000,
-      tileCounts: [8, 10, 12, 14, 16],
-      levelShapes: ['rect', 'rect', 'stair', 'wave', 'temple'],
-      blurb: 'كثبان ونخل، والمراحل بتكبر بسرعة من الأول.'
+      pace: 0.86,
+      blurb: 'كثبان ونخل، واللوح بيكبر أسرع من باقي العوالم.'
     },
     {
       id: 'nile',
@@ -45,10 +48,9 @@
       short: 'نيلي',
       theme: 'nile',
       tileSet: 'nile',
-      levels: 5,
+      levels: LEVELS_PER_WORLD,
       offset: 200000,
-      tileCounts: [8, 10, 12, 14, 16],
-      levelShapes: ['rect', 'diamond', 'wave', 'turtle', 'hourglass'],
+      pace: 0.95,
       blurb: 'ميه وخضرة ومراكب، بموجة في كل لوح.'
     }
   ];
@@ -125,8 +127,23 @@
     { id: 'desert3', title: 'دخلت الصحرا', desc: 'خلّص ٣ مراحل في عالم الصحرا', metric: 'desertLevels', goal: 3, reward: { type: 'theme', id: 'sand' } },
     { id: 'nile3', title: 'نزلت النيل', desc: 'خلّص ٣ مراحل في عالم النيل', metric: 'nileLevels', goal: 3, reward: { type: 'tileset', id: 'nile' } },
     { id: 'stars25', title: 'خمسة وعشرين نجمة', desc: 'اجمع ٢٥ نجمة', metric: 'stars', goal: 25, reward: { type: 'theme', id: 'papyrus' } },
-    { id: 'challenge8', title: 'تمانية في الدقيقة', desc: 'اعمل ٨ أزواج في تحدي الستين ثانية', metric: 'challengeBest', goal: 8, reward: { type: 'theme', id: 'nile' } }
+    { id: 'challenge8', title: 'تمانية في الدقيقة', desc: 'اعمل ٨ أزواج في تحدي الستين ثانية', metric: 'challengeBest', goal: 8, reward: { type: 'theme', id: 'nile' } },
+    { id: 'levels100', title: 'مية مرحلة', desc: 'خلّص ١٠٠ مرحلة', metric: 'levelsDone', goal: 100, reward: { type: 'badge', id: 'bronze' } },
+    { id: 'levels500', title: 'خمسمية مرحلة', desc: 'خلّص ٥٠٠ مرحلة', metric: 'levelsDone', goal: 500, reward: { type: 'badge', id: 'silver' } },
+    { id: 'levels1000', title: 'ألف مرحلة', desc: 'خلّص ١٠٠٠ مرحلة', metric: 'levelsDone', goal: 1000, reward: { type: 'badge', id: 'gold' } },
+    { id: 'levels3000', title: 'تلات آلاف مرحلة', desc: 'خلّص ٣٠٠٠ مرحلة', metric: 'levelsDone', goal: 3000, reward: { type: 'badge', id: 'legend' } },
+    { id: 'stars300', title: '٣٠٠ نجمة', desc: 'اجمع ٣٠٠ نجمة', metric: 'stars', goal: 300, reward: { type: 'badge', id: 'star300' } },
+    { id: 'stars1000', title: 'ألف نجمة', desc: 'اجمع ١٠٠٠ نجمة', metric: 'stars', goal: 1000, reward: { type: 'badge', id: 'star1000' } }
   ];
+
+  var BADGES = {
+    bronze: 'برونزية',
+    silver: 'فضية',
+    gold: 'ذهبية',
+    legend: 'أسطورية',
+    star300: 'نجمة فضية',
+    star1000: 'نجمة دهبية'
+  };
 
   /* الثيمات: pharaoh مفتوح من الأول، والباقي بيتفتح بالإنجازات. */
   var THEMES = [
@@ -175,33 +192,86 @@
 
   /* ---------- حجم اللوح وشكله ---------- */
 
-  /* النسخة الصغيرة: خمس مراحل في كل عالم، كل واحدة بشكل وحجم مختلفين. */
-  function tilesForLevel(level, worldId) {
-    var world = worldById(worldId);
-    var index = Math.max(0, Math.min(world.tileCounts.length - 1, (Math.floor(level) || 1) - 1));
-    return world.tileCounts[index];
+  /* ---------- سلم الصعوبة ---------- */
+
+  /* المرحلة بقت رقم من ١ لـ ١٠٠٠٠، والصعوبة بتزيد مع الرقم. */
+  function clampLevel(level) {
+    var n = Math.floor(level) || 1;
+    if (n < 1) n = 1;
+    if (n > LEVELS_PER_WORLD) n = LEVELS_PER_WORLD;
+    return n;
   }
 
+  /* صعوبة المرحلة من ٠ (أسهل) لـ ١ (أصعب مرحلة).
+     بتزيد بسرعة في الأول (كل مرحلة فرق)، وبعد كده بتفضل تزيد شوية شوية
+     لحد آخر مرحلة، عشان ما تحسّش إن اللعبة وقفت عند حد. */
+  function difficulty(level) {
+    return Math.log(clampLevel(level)) / Math.log(LEVELS_PER_WORLD);
+  }
+
+  /* حجم اللوح: أول ١٠ مراحل ٨ و١٠ و١٢... لـ ٢٦ طوبة، وبعد كده بيكبر
+     بالتدريج لحد ٧٢ طوبة في آخر مرحلة. كل عالم له سرعة تكبير. */
+  function tilesForLevel(level, worldId) {
+    var world = worldById(worldId);
+    var n = clampLevel(level);
+    if (n <= GROWTH_LEVEL) return MIN_TILES + 2 * (n - 1);
+    var floorD = difficulty(GROWTH_LEVEL);
+    var t = (difficulty(n) - floorD) / (1 - floorD);
+    if (t < 0) t = 0;
+    if (t > 1) t = 1;
+    var exponent = world.pace || 0.92;
+    var size = EASY_TILES + (MAX_TILES - EASY_TILES) * Math.pow(t, exponent);
+    size = Math.round(size / 2) * 2;
+    if (size > MAX_TILES) size = MAX_TILES;
+    if (size < EASY_TILES) size = EASY_TILES;
+    return size;
+  }
+
+  /* أشكال اللوحات من الأسهل للأصعب، وكل عالم بترتيب مختلف. */
+  var SHAPE_LADDER = {
+    pharaoh: ['rect', 'diamond', 'stair', 'wave', 'temple', 'turtle', 'pyramid', 'hourglass'],
+    desert: ['rect', 'stair', 'wave', 'diamond', 'temple', 'hourglass', 'turtle', 'pyramid'],
+    nile: ['rect', 'diamond', 'wave', 'turtle', 'stair', 'temple', 'hourglass', 'pyramid']
+  };
+
+  /* كل ما تتقدم، أشكال أكتر بتدخل اللعب. المستطيل البسيط بيختفي بعد نص العالم. */
   function shapeForLevel(level, worldId) {
     var world = worldById(worldId);
-    var index = Math.max(0, Math.min(world.levelShapes.length - 1, (Math.floor(level) || 1) - 1));
-    return world.levelShapes[index];
+    var ladder = SHAPE_LADDER[world.id] || SHAPE_LADDER.pharaoh;
+    var d = difficulty(level);
+    var skip = d > 0.5 ? 1 : 0;
+    var count = 1 + Math.floor(d * ladder.length) + skip;
+    if (count > ladder.length) count = ladder.length;
+    var pool = ladder.slice(skip, Math.max(skip + 1, count));
+    if (!pool.length) pool = [ladder[ladder.length - 1]];
+    return pool[(clampLevel(level) - 1) % pool.length];
+  }
+
+  /* عدد الرموز المختلفة على اللوح: ٤ في الأول (سهل تلاقي الزوج) و٨ في الآخر. */
+  function motifCountForLevel(level) {
+    var d = difficulty(level);
+    var count = 4 + Math.floor(d * 5);
+    if (count < 4) count = 4;
+    if (count > 8) count = 8;
+    return count;
+  }
+
+  /* في المراحل العميقة اللوح بيتفضّى من النص، فبتدور على الطوبات على الحواف. */
+  function hollowForLevel(level) {
+    var d = difficulty(level);
+    if (d <= 0.55) return 0;
+    return Math.min(0.6, (d - 0.55) * 1.35);
   }
 
   function shapeName(shape) {
     return SHAPE_NAMES[shape] || SHAPE_NAMES.rect;
   }
 
-  function motifCountForLevel(level) {
-    if (level <= 2) return 4;
-    var cycle = [8, 8, 6, 8, 4, 8, 6];
-    return cycle[(level - 1) % cycle.length];
-  }
-
-  function buildTiles(seed, tiles, tileSetId) {
+  function buildTiles(seed, tiles, tileSetId, motifCount) {
     var set = tileSetById(tileSetId);
     var pairCount = tiles / 2;
-    var pool = set.motifs.slice(0, Math.max(1, Math.min(set.motifs.length, motifCountForLevel(seed))));
+    var wanted = typeof motifCount === 'number' && motifCount > 0 ? motifCount : set.motifs.length;
+    var pool = set.motifs.slice(0, Math.max(1, Math.min(set.motifs.length, Math.floor(wanted))));
     var out = [];
     for (var pair = 0; pair < pairCount; pair += 1) {
       var motif = pool[pair % pool.length];
@@ -245,13 +315,14 @@
     if (tiles <= 16) return 4;
     if (tiles <= 26) return 5;
     if (tiles <= 40) return 6;
-    return shape === 'rect' ? 6 : 8;
+    if (tiles <= 54) return shape === 'rect' ? 6 : 7;
+    return 8;
   }
 
-  function rectBoard(seed, tiles, cols, tileSetId) {
+  function rectBoard(seed, tiles, cols, tileSetId, motifCount) {
     var rows = Math.ceil(tiles / cols);
     var cells = new Array(rows * cols).fill(null);
-    var shuffled = seededShuffle(buildTiles(seed, tiles, tileSetId), seed * 97.13);
+    var shuffled = seededShuffle(buildTiles(seed, tiles, tileSetId, motifCount), seed * 97.13);
     var placed = 0;
     for (var row = 0; row < rows; row += 1) {
       var width = Math.min(cols, tiles - placed);
@@ -278,7 +349,7 @@
   function templeRows(tiles, cols) {
     var startRows = Math.ceil(tiles / cols);
     var best = null;
-    for (var rows = startRows; rows <= Math.min(14, startRows + 6); rows += 1) {
+    for (var rows = startRows; rows <= Math.min(12, startRows + 4); rows += 1) {
       var halves = [];
       for (var row = 0; row < rows; row += 1) {
         var v = rows === 1 ? 0.5 : row / (rows - 1);
@@ -332,11 +403,14 @@
     return { rows: plan.rows, chosen: out };
   }
 
-  function makeBoardFrom(seed, tiles, shape, tileSetId) {
+  function makeBoardFrom(seed, tiles, shape, tileSetId, opts) {
+    var options = opts || {};
+    var motifs = typeof options.motifs === 'number' ? Math.floor(options.motifs) : 8;
+    var hollow = Math.max(0, Math.min(0.6, Number(options.hollow) || 0));
     var cols = colsFor(tiles, shape);
-    if (shape === 'rect') return rectBoard(seed, tiles, cols, tileSetId);
+    if (shape === 'rect') return finishBoard(rectBoard(seed, tiles, cols, tileSetId, motifs), options);
     var minRows = Math.ceil(tiles / cols);
-    var rows = Math.min(14, minRows + 3);
+    var rows = Math.min(12, minRows + 2);
     var chosen;
     if (shape === 'temple') {
       var plan = templeCells(tiles, cols);
@@ -346,10 +420,13 @@
       var list = [];
       for (var row = 0; row < rows; row += 1) {
         for (var col = 0; col < cols; col += 1) {
+          var uu = cols === 1 ? 0.5 : col / (cols - 1);
+          var vv = rows === 1 ? 0.5 : row / (rows - 1);
+          var radius = Math.sqrt((uu - 0.5) * (uu - 0.5) + (vv - 0.5) * (vv - 0.5));
           list.push({
             row: row,
             col: col,
-            score: cellScore(shape, row, col, rows, cols),
+            score: cellScore(shape, row, col, rows, cols) - hollow * radius,
             tie: rand(seed * 1.7 + row * 13.1 + col * 5.3)
           });
         }
@@ -360,29 +437,50 @@
       });
       chosen = list.slice(0, tiles);
     }
+    if (chosen.length !== tiles) {
+      /* لو الشكل ما قدرش يستوعب العدد المطلوب بالظبط، نرجع للمستطيل. */
+      return finishBoard(rectBoard(seed, tiles, colsFor(tiles, 'rect'), tileSetId, motifs), options);
+    }
     chosen.sort(function (a, b) { return a.row - b.row || a.col - b.col; });
     var cells = new Array(rows * cols).fill(null);
-    var shuffled = seededShuffle(buildTiles(seed, tiles, tileSetId), seed * 97.13);
+    var shuffled = seededShuffle(buildTiles(seed, tiles, tileSetId, motifs), seed * 97.13);
     for (var i = 0; i < chosen.length; i += 1) {
       cells[chosen[i].row * cols + chosen[i].col] = shuffled[i];
     }
-    return { seed: seed, level: seed, tiles: tiles, cols: cols, rows: rows, cells: cells, shape: shape, tileSet: tileSetId };
+    return finishBoard({ seed: seed, level: seed, tiles: tiles, cols: cols, rows: rows, cells: cells, shape: shape, tileSet: tileSetId }, options);
+  }
+
+  /* بيحط على اللوح بيانات الصعوبة اللي الشاشة بتستخدمها في النجوم. */
+  function finishBoard(board, options) {
+    board.difficulty = typeof options.difficulty === 'number' ? options.difficulty : 0;
+    board.motifs = typeof options.motifs === 'number' ? Math.floor(options.motifs) : 8;
+    return board;
   }
 
   function makeBoard(level, worldId) {
     var world = worldById(worldId);
-    var count = tilesForLevel(level, world.id);
-    var shape = shapeForLevel(level, world.id);
-    return makeBoardFrom(world.offset + level, count, shape, world.tileSet);
+    var n = clampLevel(level);
+    var count = tilesForLevel(n, world.id);
+    var shape = shapeForLevel(n, world.id);
+    return makeBoardFrom(world.offset + n, count, shape, world.tileSet, {
+      motifs: motifCountForLevel(n),
+      hollow: hollowForLevel(n),
+      difficulty: difficulty(n)
+    });
   }
 
-  /* نجوم المرحلة: ٣ لو خلصتها بسرعة، ٢ لو في وقت متوسط، ١ لو أخدت وقتك. */
-  function parMs(tiles) {
-    return { three: 3000 + tiles * 1400, two: 6000 + tiles * 2600 };
+  /* نجوم المرحلة: ٣ لو خلصتها بسرعة، ٢ لو في وقت متوسط، ١ لو أخدت وقتك.
+     في المراحل العميقة الوقت المسموح بيضيق شوية. */
+  function parMs(tiles, d) {
+    var tight = 1 - 0.2 * Math.max(0, Math.min(1, Number(d) || 0));
+    return {
+      three: Math.round((3000 + tiles * 1400) * tight),
+      two: Math.round((6000 + tiles * 2600) * tight)
+    };
   }
 
-  function starsFor(tiles, ms) {
-    var par = parMs(tiles);
+  function starsFor(tiles, ms, d) {
+    var par = parMs(tiles, d);
     if (typeof ms !== 'number' || !isFinite(ms) || ms <= 0) return 1;
     if (ms <= par.three) return 3;
     if (ms <= par.two) return 2;
@@ -498,6 +596,14 @@
 
   return {
     WORLDS: WORLDS,
+    LEVELS_PER_WORLD: LEVELS_PER_WORLD,
+    MIN_TILES: MIN_TILES,
+    MAX_TILES: MAX_TILES,
+    DUO_LEVELS: DUO_LEVELS,
+    BADGES: BADGES,
+    difficulty: difficulty,
+    clampLevel: clampLevel,
+    hollowForLevel: hollowForLevel,
     THEMES: THEMES,
     TILE_SETS: TILE_SETS,
     TILE_SET_ORDER: TILE_SET_ORDER,
