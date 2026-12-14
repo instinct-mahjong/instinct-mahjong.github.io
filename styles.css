@@ -234,6 +234,7 @@ body {
 .mj-board[data-cols="4"] { gap: 9px; padding: 14px; width: min(100%, 320px); }
 .mj-board[data-cols="5"] { gap: 8px; padding: 12px; width: min(100%, 336px); }
 .mj-board[data-cols="6"] { gap: 7px; padding: 10px; width: min(100%, 348px); }
+.mj-board[data-cols="7"] { gap: 6px; padding: 9px; width: min(100%, 380px); }
 .mj-board[data-cols="8"] { gap: 6px; padding: 9px; width: min(100%, 400px); }
 
 .mj-skyline {
@@ -427,6 +428,7 @@ body {
 
 @media (max-width: 380px) {
     .mj-board[data-cols="8"] { gap: 5px; padding: 8px; }
+    .mj-board[data-cols="7"] { gap: 5px; padding: 8px; }
     .mj-board[data-cols="6"] { gap: 6px; padding: 9px; }
     .mj-board[data-cols="5"] { gap: 7px; padding: 10px; }
     .mj-stage { padding: 16px; }
@@ -621,10 +623,9 @@ body {
 
 .mj-worlds {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
-    overflow-x: auto;
     padding-bottom: 2px;
-    scrollbar-width: none;
 }
 
 .mj-worlds::-webkit-scrollbar { display: none; }
