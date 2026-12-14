@@ -8,11 +8,12 @@
   var E = window.MJEngine;
   var AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
   var STORE_SAVE = 'mahjong-save.v2';
+  var RESULTS_ROWS = 40;
   var STORE_PROGRESS_V1 = 'mahjong-progress.v1';
   var STORE_SETTINGS = 'mahjong-settings.v1';
   var STORE_DAILY = 'mahjong-daily.v1';
-  var KEEP_BEST = 400;
-  var SITE_VERSION = '1.3';
+  var KEEP_BEST = 2000;
+  var SITE_VERSION = '1.4';
 
   var el = {
     fact: document.getElementById('fact'),
@@ -128,6 +129,36 @@
 
   var stored = readStore(STORE_SAVE, null);
   var save = stored ? normaliseSave(stored) : (migrateFromV1() || normaliseSave({}));
+
+  /* لو سجل النسخة القديمة (v1) فيه تقدم أكبر من اللي محفوظ، بنرجّعه.
+     السجل القديم ما بيتمسحش، فده بيشتغل مرة واحدة بس وبيبقى آمن لو اتكرر. */
+  function restoreFromV1() {
+    var old = readStore(STORE_PROGRESS_V1, null);
+    if (!old) return false;
+    var changed = false;
+    var pharaoh = worldState('pharaoh');
+    var oldLevel = Math.max(1, Math.min(E.LEVELS_PER_WORLD, Math.floor(old.level) || 1));
+    if (oldLevel > pharaoh.level) {
+      pharaoh.level = oldLevel;
+      changed = true;
+    }
+    ['stars', 'best'].forEach(function (key) {
+      var source = old[key];
+      if (!source || typeof source !== 'object') return;
+      Object.keys(source).forEach(function (level) {
+        var value = Math.floor(source[level]) || 0;
+        if (!value) return;
+        if (key === 'best') {
+          var current = pharaoh.best[level];
+          if (typeof current !== 'number' || value < current) { pharaoh.best[level] = value; changed = true; }
+        } else if (value > (Math.floor(pharaoh.stars[level]) || 0)) {
+          pharaoh.stars[level] = value;
+          changed = true;
+        }
+      });
+    });
+    return changed;
+  }
 
   var settings = readStore(STORE_SETTINGS, {});
   settings.sound = settings.sound !== false;
@@ -433,7 +464,7 @@
         var map = worldState(world.id).stars || {};
         Object.keys(map).forEach(function (key) { stars += Math.floor(map[key]) || 0; });
         button.innerHTML = '<span class="mj-world-name">' + world.name + '</span>'
-          + '<span class="mj-world-meta">' + toArabic(done) + ' من ' + toArabic(world.levels) + ' · ' + starsMark(Math.min(3, Math.round(stars / 5))) + ' ' + toArabic(stars) + '</span>';
+          + '<span class="mj-world-meta">' + toArabic(done) + ' من ' + toArabic(world.levels) + ' · ' + toArabic(stars) + ' ★</span>';
         button.addEventListener('click', function () {
           if (state.mode !== 'levels' || state.world !== world.id) goWorld(world.id);
         });
@@ -511,6 +542,13 @@
     return { dailyStreak: daily.streak, challengeBest: settings.challengeBest };
   }
 
+  function rewardName(reward) {
+    if (!reward) return '';
+    if (reward.type === 'theme') return 'ثيم ' + E.themeById(reward.id).name;
+    if (reward.type === 'tileset') return 'رموز ' + E.tileSetById(reward.id).name;
+    return 'شارة ' + (E.BADGES[reward.id] || reward.id);
+  }
+
   function checkAchievements() {
     var fresh = E.freshAchievements(save, extras(), save.achievements);
     if (!fresh.length) return;
@@ -520,9 +558,7 @@
     persist();
     buildChips();
     var names = fresh.map(function (item) {
-      var reward = item.reward;
-      var what = reward.type === 'theme' ? E.themeById(reward.id).name : E.tileSetById(reward.id).name;
-      return item.title + ' → ' + (reward.type === 'theme' ? 'ثيم ' : 'رموز ') + what;
+      return item.title + ' → ' + rewardName(item.reward);
     });
     toast('إنجاز جديد: ' + names.join(' · '));
     speak('achievement', { force: true });
@@ -532,11 +568,10 @@
     var list = E.achievementStatus(save, extras(), save.achievements);
     var html = '<ul class="mj-list">';
     list.forEach(function (item) {
-      var reward = item.reward;
-      var rewardName = reward.type === 'theme' ? 'ثيم ' + E.themeById(reward.id).name : 'رموز ' + E.tileSetById(reward.id).name;
+      var rewardLabel = rewardName(item.reward);
       var pct = Math.round((item.value / item.goal) * 100);
       html += '<li class="mj-list-item' + (item.unlocked ? ' mj-list-done' : '') + '">'
-        + '<div class="mj-list-head"><span>' + (item.unlocked ? '✓ ' : '') + item.title + '</span><span class="mj-list-reward">' + rewardName + '</span></div>'
+        + '<div class="mj-list-head"><span>' + (item.unlocked ? '✓ ' : '') + item.title + '</span><span class="mj-list-reward">' + rewardLabel + '</span></div>'
         + '<div class="mj-list-desc">' + item.desc + ' · ' + toArabic(item.value) + '/' + toArabic(item.goal) + '</div>'
         + '<div class="mj-bar"><span style="width:' + pct + '%"></span></div>'
         + '</li>';
@@ -553,17 +588,25 @@
     var levels = Object.keys(entry.stars).map(Number).sort(function (a, b) { return a - b; });
     var totalStars = 0;
     levels.forEach(function (level) { totalStars += Math.floor(entry.stars[level]) || 0; });
-    var html = '<p class="mj-modal-line">' + world.name + ' · ' + toArabic(levels.length) + ' مرحلة خلصتها · ' + toArabic(totalStars) + ' نجمة</p>';
+    var pct = world.levels ? Math.round((levels.length / world.levels) * 100) : 0;
+    var avg = levels.length ? Math.round((totalStars / levels.length) * 10) / 10 : 0;
+    var html = '<p class="mj-modal-line">' + world.name + ' · ' + toArabic(levels.length) + ' مرحلة خلصتها من ' + toArabic(world.levels) + ' · ' + toArabic(pct) + '٪ · ' + toArabic(totalStars) + ' نجمة'
+      + (levels.length ? ' · معدل ' + toArabic(avg) + ' نجمة للمرحلة' : '') + '</p>';
     if (!levels.length) {
       html += '<p class="mj-modal-line">لسه ما خلصتش مرحلة في العالم ده. ابدأ وارجع هنا تشوف أحسن أوقاتك.</p>';
     } else {
+      /* المراحل بقت بالآلاف، فبنجيب آخر ٤٠ مرحلة بس عشان الشاشة تفضل خفيفة. */
+      var recent = levels.slice(-RESULTS_ROWS).reverse();
       html += '<div class="mj-table"><div class="mj-table-head"><span>المرحلة</span><span>النجوم</span><span>أحسن وقت</span></div>';
-      levels.slice().reverse().forEach(function (level) {
+      recent.forEach(function (level) {
         var stars = Math.floor(entry.stars[level]) || 0;
         var best = entry.best[level];
         html += '<div class="mj-table-row"><span>' + toArabic(level) + '</span><span class="mj-stars-cell">' + starsMark(stars) + '</span><span>' + (typeof best === 'number' ? clockText(best) : '—') + '</span></div>';
       });
       html += '</div>';
+      if (levels.length > recent.length) {
+        html += '<p class="mj-modal-line mj-modal-dim">بتبص على آخر ' + toArabic(recent.length) + ' مرحلة من ' + toArabic(levels.length) + '. الباقي متسجل على الموبايل.</p>';
+      }
     }
     var others = E.WORLDS.filter(function (w) { return w.id !== world.id; }).map(function (w) {
       var e2 = worldState(w.id);
@@ -672,6 +715,16 @@
     return board.shape === 'rect' ? '' : ' · شكل ' + E.shapeName(board.shape);
   }
 
+  /* وصف سريع لصعوبة المرحلة، عشان اللاعب يحس إنه بيتقدم فعلاً. */
+  function levelBand(level) {
+    var d = E.difficulty(level);
+    if (d < 0.2) return 'سهل';
+    if (d < 0.45) return 'متوسط';
+    if (d < 0.7) return 'صعب';
+    if (d < 0.9) return 'صعب جدًا';
+    return 'وحشي';
+  }
+
   function dailyStreakLine() {
     var today = E.todayString();
     var done = daily.lastDone === today;
@@ -727,12 +780,12 @@
     if (state.mode === 'challenge') {
       el.fact.textContent = challengeLine();
     } else if (state.mode === 'duo') {
-      el.fact.textContent = 'اتنين على الموبايل · المرحلة ' + toArabic(state.duoLevel) + ' من ' + toArabic(E.worldById(state.world).levels) + ' · ' + toArabic(board.tiles) + ' طوبة' + shapeLine();
+      el.fact.textContent = 'اتنين على الموبايل · المرحلة ' + toArabic(state.duoLevel) + ' من ' + toArabic(E.DUO_LEVELS) + ' · ' + toArabic(board.tiles) + ' طوبة' + shapeLine();
     } else if (state.mode === 'daily') {
       el.fact.textContent = 'تحدي اليوم · ' + toArabic(board.tiles) + ' طوبة' + shapeLine() + ' · ' + dailyStreakLine();
     } else {
       var earned = Math.floor(entry.stars[state.level]) || 0;
-      el.fact.textContent = world.name + ' · المرحلة ' + toArabic(state.level) + ' من ' + toArabic(world.levels) + ' · ' + toArabic(board.tiles) + ' طوبة' + shapeLine() + (earned ? ' · ' + starsMark(earned) : '');
+      el.fact.textContent = world.name + ' · المرحلة ' + toArabic(state.level) + ' من ' + toArabic(world.levels) + ' · ' + toArabic(board.tiles) + ' طوبة' + shapeLine() + ' · ' + levelBand(state.level) + (earned ? ' · ' + starsMark(earned) : '');
     }
 
     var winShowing = (state.mode === 'daily' && levelDone)
@@ -777,7 +830,7 @@
                   ? 'كمّلت من المرحلة ' + toArabic(state.resumedFrom) + '.'
                   : 'دوس على طوبة، وبعدين على اللي زيها.';
       el.moves.textContent = state.mode === 'challenge' ? 'الأزواج ' + toArabic(state.challengeScore) : 'الحركات ' + toArabic(state.moves);
-      el.restart.textContent = state.confirmRestart ? 'متأكد؟ دوس تاني' : 'ابدأ من الأول';
+      el.restart.textContent = state.confirmRestart ? 'متأكد؟ دوس تاني' : 'ابدأ المرحلة من جديد';
       el.daily.textContent = daily.lastDone === E.todayString() ? 'تحدي اليوم ✓' : 'تحدي اليوم';
     }
 
@@ -895,7 +948,7 @@
     if (state.mode === 'daily') { startDaily(); return; }
     if (state.mode === 'challenge') { startChallenge(); return; }
     if (state.mode === 'duo') { startDuo(); return; }
-    goLevel(1);
+    goLevel(state.level);
   }
 
   function backToLevels() {
@@ -913,7 +966,7 @@
       var duoWorld = E.worldById(state.world);
       play('level');
       buzz([16, 60, 16, 60, 40]);
-      if (state.duoLevel >= duoWorld.levels) {
+      if (state.duoLevel >= E.DUO_LEVELS) {
         state.duoDone = true;
         stopClock();
         render();
@@ -947,7 +1000,7 @@
       return;
     }
     var world = E.worldById(state.world);
-    var stars = E.starsFor(board.tiles, state.finalMs);
+    var stars = E.starsFor(board.tiles, state.finalMs, board.difficulty);
     state.stars = stars;
     noteStars(state.world, state.level, stars);
     noteBest(state.world, state.level, state.finalMs);
@@ -1567,6 +1620,7 @@
   paintPhoto();
   paintVersion();
 
+  if (restoreFromV1()) persist();
   state.level = worldState(state.world).level;
   state.resumedFrom = state.level > 1 ? state.level : 0;
   board = E.makeBoard(state.level, state.world);
