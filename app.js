@@ -12,6 +12,7 @@
   var STORE_SETTINGS = 'mahjong-settings.v1';
   var STORE_DAILY = 'mahjong-daily.v1';
   var KEEP_BEST = 400;
+  var SITE_VERSION = '1.3';
 
   var el = {
     fact: document.getElementById('fact'),
@@ -55,7 +56,8 @@
     modalTitle: document.getElementById('modal-title'),
     modalBody: document.getElementById('modal-body'),
     modalClose: document.getElementById('modal-close'),
-    toast: document.getElementById('toast')
+    toast: document.getElementById('toast'),
+    version: document.getElementById('version')
   };
 
   function toArabic(value) {
@@ -1426,6 +1428,24 @@
     }
   }
 
+  /* ---------- رقم الإصدار الظاهر ---------- */
+
+  /* بيوري رقم نسخة الموقع، ورقم نسخة التطبيق لو اللعبة شغالة جوّا الـAPK. */
+  function paintVersion() {
+    if (!el.version) return;
+    var text = 'نسخة اللعبة ' + toArabic(SITE_VERSION);
+    try {
+      if (window.MahjongBridge && typeof window.MahjongBridge.appVersion === 'function') {
+        text += ' · تطبيق ' + toArabic(window.MahjongBridge.appVersion());
+      } else {
+        text += ' · من المتصفح';
+      }
+    } catch (error) {
+      text += ' · من المتصفح';
+    }
+    el.version.textContent = text;
+  }
+
   /* ---------- الصورة الشخصية ---------- */
 
   function paintPhoto() {
@@ -1545,6 +1565,7 @@
   buildChips();
   syncSwitches();
   paintPhoto();
+  paintVersion();
 
   state.level = worldState(state.world).level;
   state.resumedFrom = state.level > 1 ? state.level : 0;
