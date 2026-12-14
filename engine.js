@@ -256,12 +256,6 @@
     return count;
   }
 
-  /* في المراحل العميقة اللوح بيتفضّى من النص، فبتدور على الطوبات على الحواف. */
-  function hollowForLevel(level) {
-    var d = difficulty(level);
-    if (d <= 0.55) return 0;
-    return Math.min(0.6, (d - 0.55) * 1.35);
-  }
 
   function shapeName(shape) {
     return SHAPE_NAMES[shape] || SHAPE_NAMES.rect;
@@ -280,180 +274,140 @@
     return out;
   }
 
-  /* درجة كل خانة: الأقل معناها الخانة بتتاخد الأول، فالشكل بيترسم من الداخل للبرة. */
-  function cellScore(shape, row, col, rows, cols) {
-    var u = cols === 1 ? 0.5 : col / (cols - 1);
-    var v = rows === 1 ? 0.5 : row / (rows - 1);
-    var du = Math.abs(u - 0.5);
-    var dv = Math.abs(v - 0.5);
-    var tie = du * 0.012;
-    if (shape === 'pyramid') return (1 - v) * 1.05 + du * 2.0 + tie;
-    if (shape === 'diamond') return dv * 0.95 + du * 1.25 + tie;
-    if (shape === 'hourglass') return du * 1.15 + (1 - dv) * 0.85 + tie;
-    if (shape === 'wave') {
-      var line = 0.5 + 0.34 * Math.sin((v - 0.5) * Math.PI * 2.4);
-      return Math.abs(v - 0.5) * 0.30 + Math.abs(u - line) * 1.7 + tie;
-    }
-    if (shape === 'stair') return Math.abs(u - v) * 1.5 + v * 0.25 + tie;
-    if (shape === 'turtle') {
-      var body = Math.pow((u - 0.5) / 0.48, 2) + Math.pow((v - 0.60) / 0.44, 2);
-      var score = body + tie;
-      if (v < 0.16 && du < 0.16) score -= 1.9;
-      if (v > 0.90 && du > 0.34) score -= 0.9;
-      return score;
-    }
-    if (shape === 'temple') {
-      var half = [0.5, 0.375, 0.25, 0.125];
-      var step = Math.min(3, Math.floor((1 - v) * 4));
-      var inside = du <= half[step] + 1e-9;
-      return (inside ? 0 : 10) + v * 0.2 + tie;
-    }
-    return v * 2 + u * 0.25;
-  }
+  /* ---------- اللوح: شبكة منتظمة ---------- */
 
-  function colsFor(tiles, shape) {
+  /* كل اللوحات شبكة مربعة منتظمة: نفس مقاس الطوبة في كل المراحل، الأعمدة
+     والصفوف متراصة، والفراغات متساوية. الشكل بيتحدد بالخانات اللي بتتعبى
+     بس، مش بإزاحة الصف. الأعمدة دايمًا زوجية عشان كل صف يتوسّط بفرق زوجي
+     والطوبات تفضل على نفس الأعمدة من فوق لتحت. */
+  function colsFor(tiles) {
     if (tiles <= 16) return 4;
-    if (tiles <= 26) return 5;
-    if (tiles <= 40) return 6;
-    if (tiles <= 54) return shape === 'rect' ? 6 : 7;
+    if (tiles <= 36) return 6;
     return 8;
   }
 
+  /* نسبة عرض كل صف من عرض اللوح، لكل شكل. */
+  var SHAPE_PROFILE = {
+    rect: function () { return 1; },
+    pyramid: function (i, rows) { return (i + 1) / rows; },
+    diamond: function (i, rows) {
+      var mid = (rows - 1) / 2;
+      return 1 - Math.abs(i - mid) / (mid + 0.5);
+    },
+    hourglass: function (i, rows) {
+      var mid = (rows - 1) / 2;
+      return 0.45 + 0.55 * Math.abs(i - mid) / (mid + 0.5);
+    },
+    temple: function (i, rows) {
+      if (rows <= 2) return 1;
+      var step = Math.floor(i / Math.max(1, Math.ceil(rows / 4)));
+      return [0.5, 0.75, 1, 1][Math.min(3, step)];
+    },
+    turtle: function (i, rows) {
+      if (rows <= 3) return 1;
+      if (i === 0 || i === rows - 1) return 0.5;
+      return 1;
+    },
+    wave: function (i, rows) {
+      return 0.75 + 0.25 * Math.cos((i / Math.max(1, rows - 1)) * Math.PI * 2);
+    },
+    stair: function (i, rows) { return 0.5 + 0.5 * ((i + 1) / rows); }
+  };
+
+  /* عرض كل صف بالطوبات: أعداد زوجية، وكل صف بيتوسّط في اللوح بفرق زوجي،
+     ومجموع الصفوف بيساوي عدد الطوبات بالظبط. */
+  function rowWidths(shape, tiles, cols) {
+    var rows = Math.max(1, Math.ceil(tiles / cols));
+    /* لو الشبكة مليانة بالظبط مفيش مكان لشكل، فبنزوّد صف عشان الشكل يبان. */
+    if (shape !== 'rect' && rows * cols === tiles) rows += 1;
+    var widths = [];
+    var i;
+    if (shape === 'rect') {
+      var left = tiles;
+      for (i = 0; i < rows; i += 1) {
+        var take = Math.min(cols, left);
+        if (take % 2 !== 0) take -= 1;
+        if (take < 2) take = 2;
+        widths.push(take);
+        left -= take;
+      }
+      return left === 0 ? widths : null;
+    }
+    var profile = SHAPE_PROFILE[shape] || SHAPE_PROFILE.rect;
+    for (i = 0; i < rows; i += 1) {
+      var w = Math.round((profile(i, rows) * cols) / 2) * 2;
+      if (w < 2) w = 2;
+      if (w > cols) w = cols;
+      widths.push(w);
+    }
+    var sum = widths.reduce(function (total, value) { return total + value; }, 0);
+    var guard = 0;
+    while (sum < tiles && guard < 6000) {
+      var bestGrow = -1;
+      var bestScore = -1;
+      for (i = 0; i < rows; i += 1) {
+        if (widths[i] + 2 > cols) continue;
+        var score = (widths[i] / cols) * 10 - Math.abs(i - (rows - 1) / 2);
+        if (score > bestScore) { bestScore = score; bestGrow = i; }
+      }
+      if (bestGrow < 0) break;
+      widths[bestGrow] += 2;
+      sum += 2;
+      guard += 1;
+    }
+    while (sum > tiles && guard < 12000) {
+      var bestShrink = -1;
+      var shrinkScore = -1;
+      for (i = 0; i < rows; i += 1) {
+        if (widths[i] - 2 < 2) continue;
+        var score2 = widths[i] - Math.abs(i - (rows - 1) / 2) * 0.1;
+        if (score2 > shrinkScore) { shrinkScore = score2; bestShrink = i; }
+      }
+      if (bestShrink < 0) break;
+      widths[bestShrink] -= 2;
+      sum -= 2;
+      guard += 1;
+    }
+    if (sum !== tiles) return null;
+    return widths;
+  }
+
   function rectBoard(seed, tiles, cols, tileSetId, motifCount) {
-    var rows = Math.ceil(tiles / cols);
+    var widths = rowWidths('rect', tiles, cols);
+    return placeRows(seed, tiles, 'rect', tileSetId, motifCount, widths, cols);
+  }
+
+  /* بيحط الطوبات في الخانات: كل صف بيبدأ من عمود ثابت ومتوسّط بفرق زوجي،
+     فالطوبات بتبقى متراصة في أعمدة وصفوف. */
+  function placeRows(seed, tiles, shape, tileSetId, motifCount, widths, cols) {
+    var rows = widths.length;
     var cells = new Array(rows * cols).fill(null);
     var shuffled = seededShuffle(buildTiles(seed, tiles, tileSetId, motifCount), seed * 97.13);
-    var placed = 0;
-    for (var row = 0; row < rows; row += 1) {
-      var width = Math.min(cols, tiles - placed);
-      var offset = Math.floor((cols - width) / 2);
-      for (var col = 0; col < width; col += 1) {
-        cells[row * cols + offset + col] = shuffled[placed];
-        placed += 1;
-      }
-    }
-    return { seed: seed, level: seed, tiles: tiles, cols: cols, rows: rows, cells: cells, shape: 'rect', tileSet: tileSetId };
-  }
-
-  var TEMPLE_STEPS = [0.5, 0.375, 0.25, 0.125];
-
-  function countInStep(half, cols) {
-    var n = 0;
-    for (var col = 0; col < cols; col += 1) {
-      var u = cols === 1 ? 0.5 : col / (cols - 1);
-      if (Math.abs(u - 0.5) <= half + 1e-9) n += 1;
-    }
-    return n;
-  }
-
-  function templeRows(tiles, cols) {
-    var startRows = Math.ceil(tiles / cols);
-    var best = null;
-    for (var rows = startRows; rows <= Math.min(12, startRows + 4); rows += 1) {
-      var halves = [];
-      for (var row = 0; row < rows; row += 1) {
-        var v = rows === 1 ? 0.5 : row / (rows - 1);
-        var step = Math.min(3, Math.floor((1 - v) * 4));
-        halves.push(TEMPLE_STEPS[step]);
-      }
-      var count = halves.reduce(function (sum, half) { return sum + countInStep(half, cols); }, 0);
-      if (!best || Math.abs(count - tiles) < Math.abs(best.count - tiles)) {
-        best = { rows: rows, halves: halves, count: count };
-      }
-    }
-    var halves2 = best.halves.slice();
-    var diff = best.count - tiles;
     var index = 0;
-    while (diff > 0 && index < halves2.length * 8) {
-      var row2 = index % halves2.length;
-      var width = countInStep(halves2[row2], cols);
-      if (width > 2) {
-        halves2[row2] = TEMPLE_STEPS.reduce(function (pick, half) {
-          return countInStep(half, cols) === width - 2 ? half : pick;
-        }, 0.125);
-        if (countInStep(halves2[row2], cols) !== width - 2) halves2[row2] = 0;
-        diff -= 2;
-      }
-      index += 1;
-    }
-    index = 0;
-    while (diff < 0 && index < halves2.length * 8) {
-      var rowUp = index % halves2.length;
-      var widthUp = countInStep(halves2[rowUp], cols);
-      if (widthUp < cols) {
-        halves2[rowUp] = TEMPLE_STEPS.reduce(function (pick, half) {
-          return countInStep(half, cols) === widthUp + 2 ? half : pick;
-        }, 0.5);
-        diff += 2;
-      }
-      index += 1;
-    }
-    return { rows: best.rows, halves: halves2 };
-  }
-
-  function templeCells(tiles, cols) {
-    var plan = templeRows(tiles, cols);
-    var out = [];
-    for (var row = 0; row < plan.rows; row += 1) {
-      for (var col = 0; col < cols; col += 1) {
-        var u = cols === 1 ? 0.5 : col / (cols - 1);
-        if (Math.abs(u - 0.5) <= plan.halves[row] + 1e-9) out.push({ row: row, col: col });
+    for (var r = 0; r < rows; r += 1) {
+      var width = widths[r];
+      var start = shape === 'rect' ? 0 : (cols - width) / 2;
+      for (var c = 0; c < width; c += 1) {
+        cells[r * cols + start + c] = shuffled[index];
+        index += 1;
       }
     }
-    return { rows: plan.rows, chosen: out };
+    return { seed: seed, level: seed, tiles: tiles, cols: cols, rows: rows, cells: cells, shape: shape, tileSet: tileSetId };
   }
 
   function makeBoardFrom(seed, tiles, shape, tileSetId, opts) {
     var options = opts || {};
     var motifs = typeof options.motifs === 'number' ? Math.floor(options.motifs) : 8;
-    var hollow = Math.max(0, Math.min(0.6, Number(options.hollow) || 0));
-    var cols = colsFor(tiles, shape);
-    if (shape === 'rect') return finishBoard(rectBoard(seed, tiles, cols, tileSetId, motifs), options);
-    var minRows = Math.ceil(tiles / cols);
-    var rows = Math.min(12, minRows + 2);
-    var chosen;
-    if (shape === 'temple') {
-      var plan = templeCells(tiles, cols);
-      rows = plan.rows;
-      chosen = plan.chosen.slice(0, tiles);
-    } else {
-      var list = [];
-      for (var row = 0; row < rows; row += 1) {
-        for (var col = 0; col < cols; col += 1) {
-          var uu = cols === 1 ? 0.5 : col / (cols - 1);
-          var vv = rows === 1 ? 0.5 : row / (rows - 1);
-          var radius = Math.sqrt((uu - 0.5) * (uu - 0.5) + (vv - 0.5) * (vv - 0.5));
-          list.push({
-            row: row,
-            col: col,
-            score: cellScore(shape, row, col, rows, cols) - hollow * radius,
-            tie: rand(seed * 1.7 + row * 13.1 + col * 5.3)
-          });
-        }
-      }
-      list.sort(function (a, b) {
-        if (a.score !== b.score) return a.score - b.score;
-        return a.tie - b.tie;
-      });
-      chosen = list.slice(0, tiles);
+    var cols = colsFor(tiles);
+    var widths = rowWidths(shape, tiles, cols);
+    if (!widths) {
+      shape = 'rect';
+      cols = colsFor(tiles);
+      widths = rowWidths('rect', tiles, cols);
     }
-    if (chosen.length !== tiles) {
-      /* لو الشكل ما قدرش يستوعب العدد المطلوب بالظبط، نرجع للمستطيل. */
-      return finishBoard(rectBoard(seed, tiles, colsFor(tiles, 'rect'), tileSetId, motifs), options);
-    }
-    chosen.sort(function (a, b) { return a.row - b.row || a.col - b.col; });
-    var cells = new Array(rows * cols).fill(null);
-    var shuffled = seededShuffle(buildTiles(seed, tiles, tileSetId, motifs), seed * 97.13);
-    for (var i = 0; i < chosen.length; i += 1) {
-      cells[chosen[i].row * cols + chosen[i].col] = shuffled[i];
-    }
-    return finishBoard({ seed: seed, level: seed, tiles: tiles, cols: cols, rows: rows, cells: cells, shape: shape, tileSet: tileSetId }, options);
-  }
-
-  /* بيحط على اللوح بيانات الصعوبة اللي الشاشة بتستخدمها في النجوم. */
-  function finishBoard(board, options) {
+    var board = placeRows(seed, tiles, shape, tileSetId, motifs, widths, cols);
     board.difficulty = typeof options.difficulty === 'number' ? options.difficulty : 0;
-    board.motifs = typeof options.motifs === 'number' ? Math.floor(options.motifs) : 8;
+    board.motifs = motifs;
     return board;
   }
 
@@ -464,7 +418,6 @@
     var shape = shapeForLevel(n, world.id);
     return makeBoardFrom(world.offset + n, count, shape, world.tileSet, {
       motifs: motifCountForLevel(n),
-      hollow: hollowForLevel(n),
       difficulty: difficulty(n)
     });
   }
@@ -603,7 +556,6 @@
     BADGES: BADGES,
     difficulty: difficulty,
     clampLevel: clampLevel,
-    hollowForLevel: hollowForLevel,
     THEMES: THEMES,
     TILE_SETS: TILE_SETS,
     TILE_SET_ORDER: TILE_SET_ORDER,
