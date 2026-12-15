@@ -13,7 +13,7 @@
   var STORE_SETTINGS = 'mahjong-settings.v1';
   var STORE_DAILY = 'mahjong-daily.v1';
   var KEEP_BEST = 2000;
-  var SITE_VERSION = '1.5';
+  var SITE_VERSION = '1.6';
 
   var el = {
     fact: document.getElementById('fact'),
