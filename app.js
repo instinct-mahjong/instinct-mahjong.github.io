@@ -665,6 +665,7 @@
     + '<path d="M236 302 274 244 312 302Z"/><path class="mj-horizon" d="M0 302h336"/></svg>';
 
   function boardKey() {
+    if (state.mode === 'classic') return 'classic:' + board.seed;
     if (state.mode === 'challenge') return 'challenge:' + board.seed;
     if (state.mode === 'duo') return 'duo:' + state.world + ':' + state.duoLevel + ':' + board.seed;
     if (state.mode === 'daily') return 'daily:' + board.seed;
@@ -781,6 +782,7 @@
   }
 
   function render() {
+    if (board && board.layered) { renderLayered(); return; }
     var levelDone = state.cleared.length === board.tiles && board.tiles > 0;
     var world = E.worldById(state.world);
     var entry = worldState(world.id);
@@ -963,6 +965,7 @@
   }
 
   function restart() {
+    if (state.mode === 'classic') { startClassic(); return; }
     if (state.mode === 'daily') { startDaily(); return; }
     if (state.mode === 'challenge') { startChallenge(); return; }
     if (state.mode === 'duo') { startDuo(); return; }
@@ -1050,6 +1053,10 @@
     if (state.mode === 'challenge' && state.challengeDone) return;
     if (state.mode === 'duo' && state.duoDone) return;
     if (state.cleared.indexOf(tile.key) !== -1) return;
+    if (board.layered && !E.tileFree(board, tile, state.cleared)) {
+      toast('الطوبة دي مش فاضية — فك اللي فوقها أو اللي جانبها');
+      return;
+    }
 
     var already = state.picked.indexOf(tile.key);
     if (already !== -1) {
@@ -1145,6 +1152,7 @@
     board.cells.forEach(function (cell) {
       if (!cell) return;
       if (state.cleared.indexOf(cell.key) !== -1) return;
+      if (board.layered && !E.tileFree(board, cell, state.cleared)) return;
       var id = cell.motif.id;
       if (!byMotif[id]) byMotif[id] = [];
       byMotif[id].push(cell.key);
@@ -1478,6 +1486,7 @@
   /* ---------- الأحداث ---------- */
 
   el.board.addEventListener('click', function (event) {
+    if (suppressClick) return;
     var button = event.target.closest('button.mj-tile');
     if (!button || button.disabled) return;
     var key = button.dataset.key;
@@ -1700,6 +1709,218 @@
     }
   }
 
+  /* ---------- اللوح الكلاسيكي ---------- */
+
+  var view = { scale: 1, tx: 0, ty: 0 };
+  var zoomLayer = null;
+  var suppressClick = false;
+
+  function applyView() {
+    if (!zoomLayer) return;
+    zoomLayer.style.transform = 'translate(' + view.tx + 'px,' + view.ty + 'px) scale(' + view.scale + ')';
+  }
+
+  function clampView() {
+    if (!el.board || !zoomLayer) return;
+    var bw = el.board.clientWidth;
+    var bh = el.board.clientHeight;
+    var sw = zoomLayer.offsetWidth * view.scale;
+    var sh = zoomLayer.offsetHeight * view.scale;
+    if (sw <= bw) view.tx = (bw - sw) / 2;
+    else view.tx = Math.min(0, Math.max(bw - sw, view.tx));
+    if (sh <= bh) view.ty = (bh - sh) / 2;
+    else view.ty = Math.min(0, Math.max(bh - sh, view.ty));
+  }
+
+  function zoomAround(factor, px, py) {
+    var next = Math.max(1, Math.min(3, view.scale * factor));
+    if (next === view.scale) return;
+    var bx = px - (el.board.getBoundingClientRect ? el.board.getBoundingClientRect().left : 0);
+    var by = py - (el.board.getBoundingClientRect ? el.board.getBoundingClientRect().top : 0);
+    var ratio = next / view.scale;
+    view.tx = bx - (bx - view.tx) * ratio;
+    view.ty = by - (by - view.ty) * ratio;
+    view.scale = next;
+    clampView();
+    applyView();
+  }
+
+  function resetView() {
+    view.scale = 1;
+    view.tx = 0;
+    view.ty = 0;
+    applyView();
+  }
+
+  /* اللمس: إصبع واحد = سحب، إصبعين = تكبير، ضغطة قصيرة = اختيار طوبة،
+     دبل تاتش = تكبير/تصغير. */
+  function installGestures() {
+    if (!el.board || el.board.dataset.gestures === '1') return;
+    el.board.dataset.gestures = '1';
+    var startX = 0, startY = 0, startTx = 0, startTy = 0, startDist = 0, startScale = 1;
+    var moved = false, lastTapAt = 0;
+
+    function distance(touches) {
+      var dx = touches[0].clientX - touches[1].clientX;
+      var dy = touches[0].clientY - touches[1].clientY;
+      return Math.sqrt(dx * dx + dy * dy);
+    }
+
+    el.board.addEventListener('touchstart', function (event) {
+      if (!board || !board.layered) return;
+      if (event.touches.length === 1) {
+        startX = event.touches[0].clientX;
+        startY = event.touches[0].clientY;
+        startTx = view.tx;
+        startTy = view.ty;
+        moved = false;
+      } else if (event.touches.length === 2) {
+        startDist = distance(event.touches);
+        startScale = view.scale;
+        moved = true;
+      }
+    }, { passive: true });
+
+    el.board.addEventListener('touchmove', function (event) {
+      if (!board || !board.layered) return;
+      if (event.touches.length === 1 && view.scale > 1.01) {
+        var dx = event.touches[0].clientX - startX;
+        var dy = event.touches[0].clientY - startY;
+        if (Math.abs(dx) > 8 || Math.abs(dy) > 8) moved = true;
+        view.tx = startTx + dx;
+        view.ty = startTy + dy;
+        clampView();
+        applyView();
+      } else if (event.touches.length === 2) {
+        var dist = distance(event.touches);
+        if (startDist > 0) {
+          var factor = dist / startDist;
+          var next = Math.max(1, Math.min(3, startScale * factor));
+          var mid = {
+            x: (event.touches[0].clientX + event.touches[1].clientX) / 2,
+            y: (event.touches[0].clientY + event.touches[1].clientY) / 2
+          };
+          zoomAround(next / view.scale, mid.x, mid.y);
+        }
+        moved = true;
+        event.preventDefault();
+      }
+    }, { passive: false });
+
+    el.board.addEventListener('touchend', function (event) {
+      if (!board || !board.layered) return;
+      if (moved) {
+        suppressClick = true;
+        window.setTimeout(function () { suppressClick = false; }, 60);
+        return;
+      }
+      if (event.changedTouches && event.changedTouches.length === 1) {
+        var now = Date.now();
+        var touch = event.changedTouches[0];
+        if (now - lastTapAt < 300) {
+          if (view.scale > 1.05) resetView();
+          else zoomAround(2, touch.clientX, touch.clientY);
+          suppressClick = true;
+          window.setTimeout(function () { suppressClick = false; }, 60);
+        }
+        lastTapAt = now;
+      }
+    }, { passive: true });
+  }
+
+  function startClassic() {
+    state.mode = 'classic';
+    state.resumedFrom = 0;
+    resetBoardState();
+    board = E.makeClassicBoard('classic-' + Date.now(), settings.tileSet, 36);
+    builtKey = '';
+    render();
+    startClock();
+  }
+
+  function buildLayeredDom() {
+    el.board.innerHTML = '';
+    el.board.classList.add('mj-layered');
+    view.scale = 1;
+    view.tx = 0;
+    view.ty = 0;
+    zoomLayer = document.createElement('div');
+    zoomLayer.className = 'mj-zoom';
+    el.board.appendChild(zoomLayer);
+    var parentW = (el.board.parentElement && el.board.parentElement.clientWidth)
+      ? el.board.parentElement.clientWidth - 8 : window.innerWidth - 8;
+    var availW = Math.max(240, Math.min(window.innerWidth - 8, parentW));
+    var boardTop = el.board.getBoundingClientRect ? el.board.getBoundingClientRect().top : 0;
+    var availH = Math.max(240, window.innerHeight - boardTop - 210);
+    var tilesAcross = board.sizeX / 2;
+    var tilesDown = board.sizeY / 2;
+    var tile = Math.floor(Math.min(availW / tilesAcross, availH / tilesDown)) - 2;
+    if (tile > 46) tile = 46;
+    if (tile < 12) tile = 12;
+    var half = tile / 2;
+    var gap = Math.max(1, Math.round(tile * 0.07));
+    var face = tile - gap;
+    el.board.style.width = Math.round(board.sizeX * half) + 'px';
+    el.board.style.height = Math.round(board.sizeY * half) + 'px';
+    el.board.style.setProperty('--mj-tile', tile + 'px');
+    applyView();
+
+    board.cells.forEach(function (cell) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'mj-tile mj-tile-3d';
+      button.style.left = Math.round(cell.x * half) + 'px';
+      button.style.top = Math.round(cell.y * half) + 'px';
+      button.style.width = face + 'px';
+      button.style.height = face + 'px';
+      button.style.zIndex = String(cell.z * 100 + Math.round(cell.y));
+      button.dataset.key = cell.key;
+      button.dataset.layer = String(cell.z);
+      button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+        cell.motif.path + '</svg>';
+      button.setAttribute('aria-label', 'طوبة ' + cell.motif.name);
+      zoomLayer.appendChild(button);
+      tileButtons.set(cell.key, button);
+    });
+  }
+
+  function paintLayered() {
+    board.cells.forEach(function (cell) {
+      var button = tileButtons.get(cell.key);
+      if (!button) return;
+      var stateName = stateOf(cell);
+      var free = E.tileFree(board, cell, state.cleared);
+      button.dataset.state = stateName;
+      button.dataset.free = free ? '1' : '0';
+      button.dataset.hint = state.hint.indexOf(cell.key) !== -1 ? '1' : '0';
+      button.disabled = stateName === 'cleared';
+    });
+  }
+
+  function renderLayered() {
+    if (builtKey !== boardKey()) {
+      builtKey = boardKey();
+      tileButtons.clear();
+      buildLayeredDom();
+      installGestures();
+    }
+    paintLayered();
+    var done = state.cleared.length === board.tiles && board.tiles > 0;
+    el.play.hidden = done;
+    el.win.hidden = !done;
+    if (done) {
+      el.winTitle.textContent = 'خلصت اللوح الكلاسيكي';
+      el.winLine.textContent = '١٤٤ طوبة في ' + toArabic(state.moves) + ' حركة';
+    }
+    var left = board.tiles - state.cleared.length;
+    el.status.textContent = left > 0
+      ? 'فاضل ' + toArabic(left) + ' طوبة · الطوبة الباهتة مش فاضية'
+      : 'خلصت';
+    el.moves.textContent = 'الحركات ' + toArabic(state.moves);
+    paintClock();
+    if (el.undo) el.undo.disabled = !canUndo();
+  }
+
   /* ---------- التشغيل ---------- */
 
   applyTheme();
@@ -1711,7 +1932,8 @@
   if (restoreFromV1()) persist();
   state.level = worldState(state.world).level;
   state.resumedFrom = state.level > 1 ? state.level : 0;
-  board = E.makeBoard(state.level, state.world);
+  state.mode = 'classic';
+  board = E.makeClassicBoard('classic-' + Date.now(), settings.tileSet, 36);
   state.finalMs = 0;
   state.startedAt = Date.now();
   render();
