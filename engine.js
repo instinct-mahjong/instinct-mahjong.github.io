@@ -410,6 +410,127 @@
     return board;
   }
 
+
+  /* ---------- اللوح الكلاسيكي: طبقات ---------- */
+  /* الطوبات على شبكة نص-طوبة (كل طوبة ٢×٢ وحدة)، الطبقات فوق بعض بإزاحة
+     نص طوبة، والقاعدة الكلاسيكية: الطوبة بتلعب بس لو مفيش حاجة فوقها
+     وفيه جنب منها فاضي. */
+
+  /* شكل السلحفاة الكلاسيكي (١٤٤ طوبة، ٥ طبقات) بإحداثيات نص-طوبة:
+     [الطبقة، الصف y، أول عمود x، العدد]. ده نفس التخطيط المنشور في
+     تطبيقات الماهجونج المعروفة: قاعدة ٨٧ طوبة + ٣٦ + ١٦ + ٤ + ١. */
+  var TURTLE_RUNS = [
+    /* القاعدة: ٨ صفوف بعرض ١٢، ٨، ١٠، ١٢، ١٢، ١٠، ٨، ١٢ */
+    [0, 0, 2, 12],
+    [0, 2, 6, 8],
+    [0, 4, 4, 10],
+    [0, 6, 2, 12],
+    [0, 8, 2, 12],
+    [0, 10, 4, 10],
+    [0, 12, 6, 8],
+    [0, 14, 2, 12],
+    /* الرأس والذيل: طوبة على الشمال واتنين على اليمين بين الصفين ٣ و٤ */
+    [0, 7, 0, 1],
+    [0, 7, 26, 2],
+    /* الطبقة الأولى: ٦×٦ */
+    [1, 2, 8, 6],
+    [1, 4, 8, 6],
+    [1, 6, 8, 6],
+    [1, 8, 8, 6],
+    [1, 10, 8, 6],
+    [1, 12, 8, 6],
+    /* الطبقة التانية: ٤×٤ */
+    [2, 4, 10, 4],
+    [2, 6, 10, 4],
+    [2, 8, 10, 4],
+    [2, 10, 10, 4],
+    /* الطبقة التالتة: ٢×٢ */
+    [3, 6, 12, 2],
+    [3, 8, 12, 2],
+    /* القمة: طوبة واحدة في النص */
+    [4, 7, 13, 1]
+  ];
+
+  function classicSlots() {
+    var slots = [];
+    for (var r = 0; r < TURTLE_RUNS.length; r += 1) {
+      var run = TURTLE_RUNS[r];
+      for (var i = 0; i < run[3]; i += 1) {
+        slots.push({ x: run[2] + i * 2, y: run[1], z: run[0] });
+      }
+    }
+    return slots;
+  }
+
+  function seedNumber(seed) {
+    if (typeof seed === 'number') return seed;
+    var text = String(seed);
+    var h = 0;
+    for (var i = 0; i < text.length; i += 1) h = (h * 31 + text.charCodeAt(i)) % 2147483647;
+    return h;
+  }
+
+  function makeClassicBoard(seed, tileSetId, motifCount) {
+    var slots = classicSlots();
+    var tiles = slots.length;                     /* ١٤٤ */
+    var numeric = seedNumber(seed);
+    var built = buildTiles(numeric, tiles, tileSetId, motifCount || 36);
+    /* توزيع عشوائي ثابت حسب البذرة */
+    var order = seededShuffle(built, numeric);
+    var cells = [];
+    var maxX = 0;
+    var maxY = 0;
+    for (var i = 0; i < slots.length; i += 1) {
+      var slot = slots[i];
+      var tile = order[i];
+      cells.push({
+        key: tile.key,
+        motif: tile.motif,
+        x: slot.x,
+        y: slot.y,
+        z: slot.z
+      });
+      if (slot.x + 2 > maxX) maxX = slot.x + 2;
+      if (slot.y + 2 > maxY) maxY = slot.y + 2;
+    }
+    return {
+      layered: true,
+      seed: seed,
+      cells: cells,
+      tiles: tiles,
+      sizeX: maxX,
+      sizeY: maxY,
+      motifCount: motifCount || 36,
+      difficulty: 3
+    };
+  }
+
+  /* الطوبة حرة؟ مفيش فوقها حاجة، وفيه جنب (يمين أو شمال) فاضي. */
+  function tileFree(board, cell, cleared) {
+    var cells = board.cells;
+    for (var i = 0; i < cells.length; i += 1) {
+      var other = cells[i];
+      if (other.key === cell.key) continue;
+      if (cleared && cleared.indexOf(other.key) !== -1) continue;
+      /* فوقها: طبقة أعلى وأي تداخل */
+      if (other.z > cell.z && Math.abs(other.x - cell.x) < 2 && Math.abs(other.y - cell.y) < 2) {
+        return false;
+      }
+    }
+    var leftBlocked = false;
+    var rightBlocked = false;
+    for (var j = 0; j < cells.length; j += 1) {
+      var peer = cells[j];
+      if (peer.key === cell.key) continue;
+      if (cleared && cleared.indexOf(peer.key) !== -1) continue;
+      if (peer.z !== cell.z) continue;
+      if (Math.abs(peer.y - cell.y) >= 2) continue;
+      if (peer.x === cell.x - 2) leftBlocked = true;
+      if (peer.x === cell.x + 2) rightBlocked = true;
+    }
+    return !(leftBlocked && rightBlocked);
+  }
+
   function makeBoard(level, worldId) {
     var world = worldById(worldId);
     var n = clampLevel(level);
@@ -548,6 +669,8 @@
 
   return {
     WORLDS: WORLDS,
+    makeClassicBoard: makeClassicBoard,
+    tileFree: tileFree,
     LEVELS_PER_WORLD: LEVELS_PER_WORLD,
     MIN_TILES: MIN_TILES,
     MAX_TILES: MAX_TILES,
