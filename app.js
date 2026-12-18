@@ -1847,23 +1847,23 @@
     zoomLayer = document.createElement('div');
     zoomLayer.className = 'mj-zoom';
     el.board.appendChild(zoomLayer);
-    var parentW = (el.board.parentElement && el.board.parentElement.clientWidth)
-      ? el.board.parentElement.clientWidth - 8 : window.innerWidth - 8;
-    var availW = Math.max(240, Math.min(window.innerWidth - 8, parentW));
-    var boardTop = el.board.getBoundingClientRect ? el.board.getBoundingClientRect().top : 0;
-    var availH = Math.max(240, window.innerHeight - boardTop - 210);
+    /* اللوح بعرض الشاشة كله، والطوبة من العرض على عدد الأعمدة مع سقف من الطول */
     var tilesAcross = board.sizeX / 2;
     var tilesDown = board.sizeY / 2;
-    var tile = Math.floor(Math.min(availW / tilesAcross, availH / tilesDown)) - 2;
-    if (tile > 46) tile = 46;
+    var parentW = (el.board.parentElement && el.board.parentElement.clientWidth)
+      ? el.board.parentElement.clientWidth : window.innerWidth;
+    var availW = Math.min(window.innerWidth, parentW) - 2;
+    var availH = Math.max(200, window.innerHeight * 0.46);
+    var tile = Math.floor(Math.min(availW / (tilesAcross + 0.4), availH / (tilesDown + 0.3)) * 0.94);
     if (tile < 12) tile = 12;
     var half = tile / 2;
-    var gap = Math.max(1, Math.round(tile * 0.07));
+    var gap = Math.max(1, Math.round(tile * 0.06));
     var face = tile - gap;
-    el.board.style.width = Math.round(board.sizeX * half) + 'px';
-    el.board.style.height = Math.round(board.sizeY * half) + 'px';
+    el.board.style.width = '100%';
+    el.board.style.height = Math.round(tilesDown * tile + 10) + 'px';
     el.board.style.setProperty('--mj-tile', tile + 'px');
     applyView();
+    clampView();
 
     board.cells.forEach(function (cell) {
       var button = document.createElement('button');
