@@ -13,7 +13,7 @@
   var STORE_SETTINGS = 'mahjong-settings.v1';
   var STORE_DAILY = 'mahjong-daily.v1';
   var KEEP_BEST = 2000;
-  var SITE_VERSION = '1.17';
+  var SITE_VERSION = '1.18';
 
   var el = {
     fact: document.getElementById('fact'),
@@ -43,6 +43,7 @@
     worlds: document.getElementById('worlds'),
     tileSets: document.getElementById('tilesets'),
     layouts: document.getElementById('layouts'),
+    views: document.getElementById('views'),
     sound: document.getElementById('sound'),
     haptics: document.getElementById('haptics'),
     voice: document.getElementById('voice'),
@@ -186,6 +187,7 @@
   settings.tileSet = settings.tileSet && settings.tileSet !== 'auto' && E.TILE_SETS[settings.tileSet] ? settings.tileSet : 'auto';
   settings.world = E.worldById(settings.world).id;
   settings.layout = settings.layout === 'turtle' || settings.layout === 'portrait' ? settings.layout : 'auto';
+  settings.view = settings.view === '2d' ? '2d' : '3d';
 
   var daily = readStore(STORE_DAILY, {});
   daily.lastDone = typeof daily.lastDone === 'string' ? daily.lastDone : '';
@@ -495,6 +497,25 @@
       });
     }
 
+    if (el.views) {
+      el.views.innerHTML = '';
+      [{ id: '3d', name: '3D' }, { id: '2d', name: '2D' }].forEach(function (option) {
+        var chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'mj-chip' + (settings.view === option.id ? ' mj-chip-on' : '');
+        chip.setAttribute('data-view', option.id);
+        chip.textContent = option.name;
+        chip.addEventListener('click', function () {
+          settings.view = option.id;
+          persistSettings();
+          buildChips();
+          if (board && board.layered) { buildLayeredDom(); paintLayered(); }
+          play('pick');
+        });
+        el.views.appendChild(chip);
+      });
+    }
+
     if (el.layouts) {
       el.layouts.innerHTML = '';
       var layoutOptions = [
@@ -593,6 +614,10 @@
   }
 
   var lastSay = '';
+
+  /* ميل اللوح في وضع ٣D: الطرف البعيد فوق والطرف القريب تحت */
+  var VIEW_TILT = 26;
+  var VIEW_FIT = 0.95;
 
   /* رسالة قصيرة تظهر لحظة وتختفي، مش سطر دائم على الشاشة */
   function say(text) {
@@ -1814,7 +1839,14 @@
 
   function applyView() {
     if (!zoomLayer) return;
-    zoomLayer.style.transform = 'translate(' + view.tx + 'px,' + view.ty + 'px) scale(' + view.scale + ')';
+    var tilt = '';
+    var fit = 1;
+    if (settings.view === '3d') {
+      /* الميل بيكبّر الصفوف القريبة، فبنصغّر اللوح شوية عشان يفضل كله على الشاشة */
+      tilt = ' rotateX(' + VIEW_TILT + 'deg)';
+      fit = VIEW_FIT;
+    }
+    zoomLayer.style.transform = 'translate(' + view.tx + 'px,' + view.ty + 'px) scale(' + (view.scale * fit) + ')' + tilt;
   }
 
   function clampView() {
@@ -2069,6 +2101,7 @@
     tileButtons.clear();
     el.board.innerHTML = '';
     el.board.classList.add('mj-layered');
+    el.board.classList.toggle('mj-view-3d', settings.view === '3d');
     view.scale = 1;
     view.tx = 0;
     view.ty = 0;
@@ -2116,6 +2149,7 @@
       button.style.width = face + 'px';
       button.style.height = face + 'px';
       button.style.zIndex = String(cell.z * 100 + Math.round(cell.y));
+      button.style.setProperty('--z', String(cell.z));
       button.dataset.key = cell.key;
       button.dataset.layer = String(cell.z);
       button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
