@@ -27,6 +27,8 @@
     duoBtn: document.getElementById('duo-btn'),
     achievementsBtn: document.getElementById('achievements-btn'),
     resultsBtn: document.getElementById('results-btn'),
+    undo: document.getElementById('undo'),
+    hint: document.getElementById('hint'),
     share: document.getElementById('share'),
     play: document.getElementById('play'),
     win: document.getElementById('win'),
@@ -199,6 +201,8 @@
     resumedFrom: 0,
     picked: [],
     cleared: [],
+    history: [],
+    hint: [],
     wrong: [],
     moves: 0,
     startedAt: 0,
@@ -715,10 +719,12 @@
       if (!button) return;
       var current = stateOf(tile);
       button.dataset.state = current;
+      button.dataset.hint = state.hint.indexOf(tile.key) !== -1 ? '1' : '0';
       button.setAttribute('aria-pressed', String(current === 'picked'));
       button.setAttribute('aria-label', current === 'cleared' ? 'طوبة ' + tile.motif.name + ' خلصت' : 'طوبة ' + tile.motif.name);
       button.disabled = current === 'cleared';
     });
+    if (el.undo) el.undo.disabled = !canUndo();
   }
 
   function shapeLine() {
@@ -858,6 +864,8 @@
     clearTimers();
     state.picked = [];
     state.cleared = [];
+    state.history = [];
+    state.hint = [];
     state.wrong = [];
     state.moves = 0;
     state.confirmRestart = false;
@@ -1067,7 +1075,9 @@
       var firstButton = tileButtons.get(firstKey);
       var secondButton = tileButtons.get(tile.key);
       state.picked = [];
+      state.hint = [];
       state.cleared.push(firstKey, tile.key);
+      state.history.push([firstKey, tile.key]);
       if (state.mode === 'challenge') state.challengeScore += 1;
       if (state.mode === 'duo') state.duoScores[state.duoTurn] += 1;
       play('match');
@@ -1093,6 +1103,72 @@
       render();
       if (state.mode === 'duo') speak('duo');
     }, 620);
+  }
+
+  /* ---------- تراجع وتلميح ---------- */
+
+  /* التراجع مسموح في المراحل واللعب الجماعي بس، مش في التحديات الموقوتة. */
+  function canUndo() {
+    if (state.mode !== 'levels' && state.mode !== 'duo') return false;
+    if (!state.history.length) return false;
+    return state.cleared.length < board.tiles;
+  }
+
+  function undoMove() {
+    if (state.mode === 'daily' || state.mode === 'challenge') {
+      toast('مفيش تراجع في التحدي');
+      return;
+    }
+    if (!state.history.length) {
+      toast('مفيش حركة تتراجع');
+      return;
+    }
+    var pair = state.history.pop();
+    state.cleared = state.cleared.filter(function (key) {
+      return pair.indexOf(key) === -1;
+    });
+    state.picked = [];
+    state.wrong = [];
+    state.hint = [];
+    state.moves = Math.max(0, state.moves - 1);
+    if (state.mode === 'duo') {
+      var turn = state.duoTurn;
+      state.duoScores[turn] = Math.max(0, state.duoScores[turn] - 1);
+    }
+    play('pick');
+    render();
+  }
+
+  /* أول زوج متاح على اللوح. */
+  function findPair() {
+    var byMotif = {};
+    board.cells.forEach(function (cell) {
+      if (!cell) return;
+      if (state.cleared.indexOf(cell.key) !== -1) return;
+      var id = cell.motif.id;
+      if (!byMotif[id]) byMotif[id] = [];
+      byMotif[id].push(cell.key);
+    });
+    var keys = Object.keys(byMotif);
+    for (var i = 0; i < keys.length; i += 1) {
+      if (byMotif[keys[i]].length >= 2) return [byMotif[keys[i]][0], byMotif[keys[i]][1]];
+    }
+    return null;
+  }
+
+  function showHint() {
+    if (state.cleared.length >= board.tiles) return;
+    var pair = findPair();
+    if (!pair) {
+      toast('مفيش زوج متاح — ابدأ من الأول');
+      return;
+    }
+    state.hint = pair;
+    render();
+    window.setTimeout(function () {
+      state.hint = [];
+      render();
+    }, 1800);
   }
 
   /* ---------- مؤثرات المطابقة ---------- */
@@ -1409,6 +1485,8 @@
     if (tile) tap(tile);
   });
 
+  if (el.undo) el.undo.addEventListener('click', function () { undoMove(); });
+  if (el.hint) el.hint.addEventListener('click', function () { showHint(); });
   el.restart.addEventListener('click', function () {
     if (state.confirmRestart) {
       if (confirmTimer) { window.clearTimeout(confirmTimer); confirmTimer = null; }
