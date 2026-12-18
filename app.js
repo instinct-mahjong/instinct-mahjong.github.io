@@ -13,7 +13,7 @@
   var STORE_SETTINGS = 'mahjong-settings.v1';
   var STORE_DAILY = 'mahjong-daily.v1';
   var KEEP_BEST = 2000;
-  var SITE_VERSION = '1.10';
+  var SITE_VERSION = '1.11';
 
   var el = {
     fact: document.getElementById('fact'),
@@ -1873,7 +1873,9 @@
     var face = tile - gap;
     var contentW = Math.round(tilesAcross * tile);
     var contentH = Math.round(tilesDown * tile);
-    el.board.style.height = Math.round(Math.max(availH, contentH + 2 * edge)) + 'px';
+    /* البانل بيحتضن اللوح رأسياً: مش أطول من محتواه، والفراغ الزيادة يروح للصفحة */
+    var padV = Math.max(6, Math.round(tile * 0.45));
+    el.board.style.height = Math.round(contentH + 2 * padV) + 'px';
     el.board.style.setProperty('--mj-tile', tile + 'px');
     zoomLayer.style.left = '0px';
     zoomLayer.style.top = '0px';
