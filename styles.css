@@ -136,7 +136,7 @@ body {
     display: flex;
     justify-content: center;
     align-items: flex-start;
-    padding: 16px;
+    padding: 0;
     background: var(--mj-page);
     color: var(--mj-ink);
     font-family: "Segoe UI", "Noto Naskh Arabic", "Noto Sans Arabic", Tahoma, system-ui, -apple-system, sans-serif;
@@ -145,13 +145,14 @@ body {
 }
 
 .mj-stage {
+  overflow: visible;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 10px;
     width: 100%;
-    max-width: 440px;
-    padding: 20px;
-    border-radius: 24px;
+    max-width: none;
+    padding: 8px 4px;
+    border-radius: 0;
     background: var(--mj-card);
     box-shadow: var(--mj-stage-shadow);
     transition: background 220ms ease;
@@ -433,7 +434,8 @@ body {
     .mj-board[data-cols="7"] { gap: 5px; padding: 8px; }
     .mj-board[data-cols="6"] { gap: 6px; padding: 9px; }
     .mj-board[data-cols="5"] { gap: 7px; padding: 10px; }
-    .mj-stage { padding: 16px; }
+    .mj-stage {
+  overflow: visible; padding: 16px; }
     .mj-chip { font-size: 11px; padding: 6px 9px; }
 }
 
@@ -954,13 +956,11 @@ body {
   position: relative;
   overflow: hidden;
   touch-action: none;
-  flex: 1 1 auto;
+  flex: 0 0 auto;
+  border-radius: 0;
   display: block;
-  margin: 0 auto;
-  max-width: 100%;
   min-height: 240px;
   background: radial-gradient(circle at 50% 40%, #14544c 0%, #0a2f2b 100%);
-  border-radius: 14px;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08);
 }
 
