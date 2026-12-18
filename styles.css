@@ -936,3 +936,15 @@ body {
     opacity: 0.85;
     letter-spacing: 0.2px;
 }
+
+
+/* تلميح: الزوج المتاح بيلمع شوية */
+.mj-cell[data-hint="1"] {
+  outline: 3px solid #ffd24a;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px rgba(255, 210, 74, .22);
+}
+
+.mj-btn:disabled {
+  opacity: .45;
+}
