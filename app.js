@@ -13,7 +13,7 @@
   var STORE_SETTINGS = 'mahjong-settings.v1';
   var STORE_DAILY = 'mahjong-daily.v1';
   var KEEP_BEST = 2000;
-  var SITE_VERSION = '1.6';
+  var SITE_VERSION = '1.10';
 
   var el = {
     fact: document.getElementById('fact'),
@@ -1847,23 +1847,40 @@
     zoomLayer = document.createElement('div');
     zoomLayer.className = 'mj-zoom';
     el.board.appendChild(zoomLayer);
-    /* اللوح بعرض الشاشة كله، والطوبة من العرض على عدد الأعمدة مع سقف من الطول */
+    /* اللوح بعرض الشاشة كله، والطوبة بتتحسب من أوسع صف كامل
+       (بما فيه الراس والذيل) زائد هامش صغير على كل ناحية، فمفيش طوبة تتقطع */
     var tilesAcross = board.sizeX / 2;
     var tilesDown = board.sizeY / 2;
-    var parentW = (el.board.parentElement && el.board.parentElement.clientWidth)
-      ? el.board.parentElement.clientWidth : window.innerWidth;
-    var availW = Math.min(window.innerWidth, parentW) - 2;
+    /* البانل بياخد عرض الشاشة كله من غير حتة فاضية على الجناب:
+       بنطلع برة الـ padding الأفقي للـ stage بالظبط */
+    var stage = el.board.parentElement;
+    var stagePad = 0;
+    if (stage && window.getComputedStyle) {
+      stagePad = Math.round(parseFloat(window.getComputedStyle(stage).paddingLeft) || 0);
+    }
+    var boardW = (stage && stage.clientWidth ? stage.clientWidth : window.innerWidth);
+    el.board.style.marginLeft = -stagePad + 'px';
+    el.board.style.marginRight = -stagePad + 'px';
+    el.board.style.width = boardW + 'px';
+    var edge = Math.max(4, Math.round(boardW * 0.012));
     var availH = Math.max(200, window.innerHeight * 0.46);
-    var tile = Math.floor(Math.min(availW / (tilesAcross + 0.4), availH / (tilesDown + 0.3)) * 0.94);
+    var byWidth = Math.floor((boardW - 2 * edge) / tilesAcross);
+    var byHeight = Math.floor((availH - 2 * edge) / tilesDown);
+    var tile = Math.min(byWidth, byHeight);
     if (tile < 12) tile = 12;
     var half = tile / 2;
     var gap = Math.max(1, Math.round(tile * 0.06));
     var face = tile - gap;
-    el.board.style.width = '100%';
-    el.board.style.height = Math.round(tilesDown * tile + 10) + 'px';
+    var contentW = Math.round(tilesAcross * tile);
+    var contentH = Math.round(tilesDown * tile);
+    el.board.style.height = Math.round(Math.max(availH, contentH + 2 * edge)) + 'px';
     el.board.style.setProperty('--mj-tile', tile + 'px');
-    applyView();
+    zoomLayer.style.left = '0px';
+    zoomLayer.style.top = '0px';
+    zoomLayer.style.width = contentW + 'px';
+    zoomLayer.style.height = contentH + 'px';
     clampView();
+    applyView();
 
     board.cells.forEach(function (cell) {
       var button = document.createElement('button');
