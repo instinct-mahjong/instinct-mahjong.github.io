@@ -1038,3 +1038,88 @@ body {
   transform-origin: 0 0;
   will-change: transform;
 }
+
+/* ---------- الشريط اللي بيتحوّل لعمود في الوضع الأفقي ---------- */
+/* في الوضع الطولي الأغلفة دي مش بتأثر على الشكل خالص */
+.mj-top, .mj-bottom { display: contents; }
+
+.mj-rotate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 4px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(15, 71, 65, .10);
+  border: 1px solid rgba(15, 71, 65, .22);
+  color: var(--mj-ink);
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.mj-rotate-x {
+  font: inherit;
+  font-size: 15px;
+  line-height: 1;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--mj-ink-2);
+  cursor: pointer;
+}
+
+/* ---------- الوضع الأفقي: اللوح لوحده، والتحكم في عمود جانبي ---------- */
+@media (orientation: landscape) {
+  html, body { height: 100%; }
+  body { align-items: stretch; overflow: hidden; }
+
+  .mj-stage {
+    height: 100dvh;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 190px;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "board top" "board bottom";
+    gap: 6px;
+    padding: 4px 0;
+    align-items: start;
+  }
+
+  .mj-board { grid-area: board; align-self: center; }
+
+  .mj-top {
+    grid-area: top;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 6px;
+  }
+
+  .mj-bottom {
+    grid-area: bottom;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 6px;
+  }
+
+  .mj-head { gap: 5px; }
+  .mj-title { font-size: 19px; }
+  .mj-fact, .mj-note, .mj-closing, .mj-character, .mj-rotate, .mj-version { display: none !important; }
+  .mj-tools { flex-direction: column; align-items: stretch; gap: 5px; }
+  .mj-worlds, .mj-themes { gap: 4px; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+  .mj-worlds::-webkit-scrollbar, .mj-themes::-webkit-scrollbar { display: none; }
+  .mj-world { padding: 4px 8px; border-radius: 10px; }
+  .mj-world-name { font-size: 12px; }
+  .mj-world-meta { display: none; }
+  .mj-chip { font-size: 11px; padding: 5px 8px; }
+  .mj-btn { font-size: 12px; min-height: 32px; padding: 0 10px; }
+  .mj-row { gap: 6px; flex-wrap: wrap; }
+  .mj-legend { display: none; }
+  .mj-moves, .mj-clock { font-size: 12px; }
+}

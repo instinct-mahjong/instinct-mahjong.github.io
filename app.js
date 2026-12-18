@@ -13,7 +13,7 @@
   var STORE_SETTINGS = 'mahjong-settings.v1';
   var STORE_DAILY = 'mahjong-daily.v1';
   var KEEP_BEST = 2000;
-  var SITE_VERSION = '1.11';
+  var SITE_VERSION = '1.12';
 
   var el = {
     fact: document.getElementById('fact'),
@@ -60,7 +60,9 @@
     modalBody: document.getElementById('modal-body'),
     modalClose: document.getElementById('modal-close'),
     toast: document.getElementById('toast'),
-    version: document.getElementById('version')
+    version: document.getElementById('version'),
+    rotateHint: document.getElementById('rotate-hint'),
+    rotateHintClose: document.getElementById('rotate-hint-x')
   };
 
   function toArabic(value) {
@@ -1838,7 +1840,43 @@
     startClock();
   }
 
+  /* ---------- الدوران: إعادة رصف اللوح من غير ما اللعبة تبدأ من الأول ---------- */
+
+  var relayoutTimer = null;
+
+  function relayoutBoard() {
+    if (!board || !board.layered) return;
+    buildLayeredDom();
+    paintLayered();
+    paintRotateHint();
+  }
+
+  function scheduleRelayout(delay) {
+    if (relayoutTimer) window.clearTimeout(relayoutTimer);
+    relayoutTimer = window.setTimeout(relayoutBoard, delay);
+  }
+
+  function paintRotateHint() {
+    if (!el.rotateHint) return;
+    var portrait = window.innerHeight > window.innerWidth;
+    el.rotateHint.hidden = !portrait || settings.rotateHint === true;
+  }
+
+  function watchOrientation() {
+    window.addEventListener('resize', function () { scheduleRelayout(160); });
+    window.addEventListener('orientationchange', function () { scheduleRelayout(280); });
+    if (el.rotateHintClose) {
+      el.rotateHintClose.addEventListener('click', function () {
+        settings.rotateHint = true;
+        persistSettings();
+        paintRotateHint();
+      });
+    }
+    paintRotateHint();
+  }
+
   function buildLayeredDom() {
+    tileButtons.clear();
     el.board.innerHTML = '';
     el.board.classList.add('mj-layered');
     view.scale = 1;
@@ -1851,19 +1889,35 @@
        (بما فيه الراس والذيل) زائد هامش صغير على كل ناحية، فمفيش طوبة تتقطع */
     var tilesAcross = board.sizeX / 2;
     var tilesDown = board.sizeY / 2;
-    /* البانل بياخد عرض الشاشة كله من غير حتة فاضية على الجناب:
-       بنطلع برة الـ padding الأفقي للـ stage بالظبط */
+    /* في الوضع الطولي البانل بياخد عرض الشاشة كله، وفي الأفقي بياخد
+       العمود بتاعه جنب شريط التحكم */
     var stage = el.board.parentElement;
-    var stagePad = 0;
-    if (stage && window.getComputedStyle) {
-      stagePad = Math.round(parseFloat(window.getComputedStyle(stage).paddingLeft) || 0);
+    var stageStyle = (stage && window.getComputedStyle) ? window.getComputedStyle(stage) : null;
+    var sideBySide = Boolean(stageStyle && stageStyle.display === 'grid');
+    var stagePad = stageStyle ? Math.round(parseFloat(stageStyle.paddingLeft) || 0) : 0;
+    el.board.style.marginLeft = sideBySide ? '0px' : (-stagePad + 'px');
+    el.board.style.marginRight = sideBySide ? '0px' : (-stagePad + 'px');
+    el.board.style.width = '100%';
+    var boardW = el.board.clientWidth || window.innerWidth;
+    var availH;
+    if (sideBySide) {
+      availH = Math.max(180, (stage.clientHeight || window.innerHeight) - 6);
+    } else {
+      var used = 0;
+      if (stage) {
+        for (var kidIndex = 0; kidIndex < stage.children.length; kidIndex += 1) {
+          var kid = stage.children[kidIndex];
+          if (kid === el.board || kid.hidden) continue;
+          var kidStyle = window.getComputedStyle(kid);
+          if (kidStyle.display === 'none' || kidStyle.position === 'fixed') continue;
+          used += kid.offsetHeight;
+        }
+        used += 10 * Math.max(0, stage.children.length - 1);
+      }
+      availH = Math.max(200, (window.innerHeight || 640) - used - 14);
     }
-    var boardW = (stage && stage.clientWidth ? stage.clientWidth : window.innerWidth);
-    el.board.style.marginLeft = -stagePad + 'px';
-    el.board.style.marginRight = -stagePad + 'px';
     el.board.style.width = boardW + 'px';
     var edge = Math.max(4, Math.round(boardW * 0.012));
-    var availH = Math.max(200, window.innerHeight * 0.46);
     var byWidth = Math.floor((boardW - 2 * edge) / tilesAcross);
     var byHeight = Math.floor((availH - 2 * edge) / tilesDown);
     var tile = Math.min(byWidth, byHeight);
@@ -1874,7 +1928,7 @@
     var contentW = Math.round(tilesAcross * tile);
     var contentH = Math.round(tilesDown * tile);
     /* البانل بيحتضن اللوح رأسياً: مش أطول من محتواه، والفراغ الزيادة يروح للصفحة */
-    var padV = Math.max(6, Math.round(tile * 0.45));
+    var padV = sideBySide ? 6 : Math.max(6, Math.round(tile * 0.45));
     el.board.style.height = Math.round(contentH + 2 * padV) + 'px';
     el.board.style.setProperty('--mj-tile', tile + 'px');
     zoomLayer.style.left = '0px';
@@ -1947,6 +2001,7 @@
   syncSwitches();
   paintPhoto();
   paintVersion();
+  watchOrientation();
 
   if (restoreFromV1()) persist();
   state.level = worldState(state.world).level;

@@ -17,6 +17,7 @@
 </head>
 <body>
 <main class="mj-stage">
+  <div class="mj-top">
   <header class="mj-head">
     <h1 class="mj-title">ماهجونج</h1>
     <p class="mj-fact" id="fact"></p>
@@ -44,9 +45,15 @@
     <span class="mj-duo-player" id="duo-a"></span>
     <span class="mj-duo-player" id="duo-b"></span>
   </div>
+  </div>
 
   <div class="mj-board" id="board" role="group" aria-label="لوح اللعب"></div>
 
+  <div class="mj-bottom">
+  <div class="mj-rotate" id="rotate-hint" hidden>
+    <span>لف التليفون عشان البلاطات تكبر</span>
+    <button type="button" class="mj-rotate-x" id="rotate-hint-x" aria-label="قفل التنبيه">✕</button>
+  </div>
   <p class="mj-legend" id="legend"></p>
 
   <div class="mj-foot">
@@ -85,6 +92,7 @@
 
   <p class="mj-note" id="note"></p>
   <p class="mj-version" id="version"></p>
+  </div>
   <p class="mj-closing">١٠٠٠٠ مرحلة في كل عالم (فرعوني، صحراوي، نيلي) — ٣٠٠٠٠ مرحلة، والصعوبة بتزيد كل ما تتقدم: اللوح بيكبر من ٨ لـ ٧٢ طوبة، والأشكال بتبقى أعقد، والرموز بتزيد. نجوم على كل مرحلة حسب سرعتك، إنجازات بتفتح رموز وثيمات، نتايجك بأحسن وقت، تحدي يومي، تحدي ٦٠ ثانية، ولعب اتنين على موبايل واحد. تقدمك محفوظ على جهازك.</p>
 
   <div class="mj-character" id="character" hidden aria-hidden="true">
