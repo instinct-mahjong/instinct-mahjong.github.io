@@ -698,7 +698,9 @@
     return h;
   }
 
-  function makeClassicBoard(seed, tileSetId, motifCount) {
+  function makeClassicBoard(seed, tileSetId, motifCount, layoutId) {
+    /* لو طالبين تخطيط عمودي، بنبني لوح من التخطيطات العمودية */
+    if (layoutId && layoutId !== 'turtle') return makePortraitBoard(seed, tileSetId, motifCount, layoutId);
     var slots = classicSlots();
     var tiles = slots.length;                     /* ١٤٤ */
     var numeric = seedNumber(seed);
@@ -729,6 +731,166 @@
       sizeY: maxY,
       motifCount: motifCount || 36,
       difficulty: 3
+    };
+  }
+
+  /* ---------- لوحات عمودية: أطول من عرضها ---------- */
+  /* السلحفاة عرضها ضعف طولها تقريبًا، فعلى شاشة الموبايل الطويلة بتسيب
+     تلثين الشاشة فاضي تحت وفوق. اللوحات دي ٦ طوبات عرض و١٢ صف طول، بنفس
+     شبكة نص-طوبة ونفس طبقات السلحفاة، فالطوبة تبقى كبيرة واللوح ياخد الشاشة.
+     كل تخطيط ١٤٤ طوبة بالظبط: [الطبقة، أول صف، عدد الصفوف، أول عمود، العدد]. */
+
+  var PORTRAIT_LAYOUTS = [
+    {
+      id: 'tower',
+      name: 'البرج',
+      segs: [
+        [0, 0, 2, 2, 4],    /* القاعدة: ٤×٢ فوق */
+        [0, 4, 8, 0, 6],    /* ٦×٨ في النص */
+        [0, 20, 2, 2, 4],   /* ٤×٢ تحت = ٦٤ */
+        [1, 2, 10, 2, 4],   /* ٤×١٠ = ٤٠ */
+        [2, 6, 6, 2, 4],    /* ٤×٦ = ٢٤ */
+        [3, 8, 4, 2, 4]     /* ٤×٤ = ١٦ */
+      ]
+    },
+    {
+      id: 'gate',
+      name: 'البوابة',
+      segs: [
+        [0, 0, 4, 0, 2],    /* القايمة الشمال ٢×٤ */
+        [0, 0, 4, 8, 2],    /* القايمة اليمين ٢×٤ */
+        [0, 8, 8, 0, 6],    /* الجسم ٦×٨ = ٤٨ */
+        [1, 8, 8, 2, 4],    /* ٤×٨ = ٣٢ */
+        [2, 10, 6, 2, 4],   /* ٤×٦ = ٢٤ */
+        [3, 12, 4, 2, 4],   /* ٤×٤ = ١٦ */
+        [4, 14, 2, 2, 4]    /* ٤×٢ = ٨ */
+      ]
+    },
+    {
+      id: 'columns',
+      name: 'العمودين',
+      segs: [
+        [0, 0, 12, 0, 2],   /* العمود الشمال ٢×١٢ */
+        [0, 0, 12, 8, 2],   /* العمود اليمين ٢×١٢ */
+        [1, 2, 10, 2, 4],   /* الكوبري ٤×١٠ */
+        [2, 4, 8, 2, 4],    /* ٤×٨ */
+        [3, 6, 6, 2, 2],    /* ٢×٦ شمال */
+        [4, 6, 6, 6, 2]     /* ٢×٦ يمين */
+      ]
+    }
+  ];
+
+  function portraitLayoutById(id) {
+    for (var i = 0; i < PORTRAIT_LAYOUTS.length; i += 1) {
+      if (PORTRAIT_LAYOUTS[i].id === id) return PORTRAIT_LAYOUTS[i];
+    }
+    return null;
+  }
+
+  /* التخطيط بيتغيّر مع المرحلة، ونفس المرحلة دايمًا بنفس التخطيط. */
+  function portraitLayoutForLevel(level) {
+    var n = clampLevel(level);
+    return PORTRAIT_LAYOUTS[(n - 1) % PORTRAIT_LAYOUTS.length];
+  }
+
+  function portraitSlots(layout) {
+    var slots = [];
+    for (var i = 0; i < layout.segs.length; i += 1) {
+      var seg = layout.segs[i];
+      for (var r = 0; r < seg[2]; r += 1) {
+        for (var c = 0; c < seg[4]; c += 1) {
+          slots.push({ x: seg[3] + c * 2, y: seg[1] + r * 2, z: seg[0] });
+        }
+      }
+    }
+    return slots;
+  }
+
+  /* الطوبة حرة وسط الطوبات اللي لسه موجودة؟ نفس قاعدة اللعب بالظبط. */
+  function freeInSet(set, cell) {
+    var i;
+    for (i = 0; i < set.length; i += 1) {
+      var above = set[i];
+      if (above === cell) continue;
+      if (above.z > cell.z && Math.abs(above.x - cell.x) < 2 && Math.abs(above.y - cell.y) < 2) return false;
+    }
+    var left = false;
+    var right = false;
+    for (i = 0; i < set.length; i += 1) {
+      var peer = set[i];
+      if (peer === cell || peer.z !== cell.z) continue;
+      if (Math.abs(peer.y - cell.y) >= 2) continue;
+      if (peer.x === cell.x - 2) left = true;
+      else if (peer.x === cell.x + 2) right = true;
+    }
+    return !(left && right);
+  }
+
+  /* توزيع الأوجه بطريقة بتضمن إن اللوح بيتحل: بنشيل زوجين من الطوبات الحرة
+     واحد ورا التاني لحد ما اللوح يفضى، وكل زوج بنفس الوش. ترتيب الشيل نفسه
+     هو حل اللوح، فأي لوح بيطلع من هنا مضمون إنه بيتحل. */
+  function dealSolvable(slots, numeric, pool) {
+    var total = Math.floor(slots.length / 2);
+    var pairs = [];
+    var p;
+    for (p = 0; p < total; p += 1) pairs.push(pool[p % pool.length]);
+    pairs = seededShuffle(pairs, numeric * 7.31 + 3.7);
+    var remaining = slots.slice();
+    var cells = [];
+    var pairIndex = 0;
+    while (remaining.length > 0) {
+      var free = [];
+      for (var i = 0; i < remaining.length; i += 1) {
+        if (freeInSet(remaining, remaining[i])) free.push(i);
+      }
+      if (free.length < 2) return null;
+      var pickA = Math.floor(rand(numeric + pairIndex * 13.7) * free.length) % free.length;
+      var a = free[pickA];
+      var rest = free.filter(function (index) { return index !== a; });
+      var pickB = Math.floor(rand(numeric + pairIndex * 29.3 + 5.5) * rest.length) % rest.length;
+      var b = rest[pickB];
+      var face = pairs[pairIndex];
+      var base = numeric + '-' + pairIndex;
+      cells.push({ key: base + '-a', motif: face, x: remaining[a].x, y: remaining[a].y, z: remaining[a].z });
+      cells.push({ key: base + '-b', motif: face, x: remaining[b].x, y: remaining[b].y, z: remaining[b].z });
+      var hi = Math.max(a, b);
+      var lo = Math.min(a, b);
+      remaining.splice(hi, 1);
+      remaining.splice(lo, 1);
+      pairIndex += 1;
+    }
+    return cells;
+  }
+
+  function makePortraitBoard(seed, tileSetId, motifCount, layoutId) {
+    var layout = portraitLayoutById(layoutId) || portraitLayoutForLevel(seedNumber(seed) % PORTRAIT_LAYOUTS.length + 1);
+    var slots = portraitSlots(layout);
+    var set = tileSetById(tileSetId);
+    var wanted = typeof motifCount === 'number' && motifCount > 0 ? motifCount : set.motifs.length;
+    var pool = set.motifs.slice(0, Math.max(1, Math.min(set.motifs.length, Math.floor(wanted))));
+    var numeric = seedNumber(seed);
+    var cells = null;
+    for (var attempt = 0; attempt < 40 && !cells; attempt += 1) {
+      cells = dealSolvable(slots, numeric + attempt * 7919, pool);
+    }
+    if (!cells) return makeClassicBoard(seed, tileSetId, motifCount);
+    var maxX = 0;
+    var maxY = 0;
+    for (var i = 0; i < cells.length; i += 1) {
+      if (cells[i].x + 2 > maxX) maxX = cells[i].x + 2;
+      if (cells[i].y + 2 > maxY) maxY = cells[i].y + 2;
+    }
+    return {
+      layered: true,
+      seed: seed,
+      cells: cells,
+      tiles: cells.length,
+      sizeX: maxX,
+      sizeY: maxY,
+      motifCount: pool.length,
+      difficulty: 3,
+      layout: layout.id,
+      layoutName: layout.name
     };
   }
 
@@ -897,6 +1059,10 @@
   return {
     WORLDS: WORLDS,
     makeClassicBoard: makeClassicBoard,
+    PORTRAIT_LAYOUTS: PORTRAIT_LAYOUTS,
+    portraitLayoutById: portraitLayoutById,
+    portraitLayoutForLevel: portraitLayoutForLevel,
+    makePortraitBoard: makePortraitBoard,
     sameFace: sameFace,
     PHARAOH_FACES: PHARAOH_FACES,
     MAHJONG_FACES: MAHJONG_FACES,

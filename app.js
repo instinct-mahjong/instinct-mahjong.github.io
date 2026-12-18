@@ -13,7 +13,7 @@
   var STORE_SETTINGS = 'mahjong-settings.v1';
   var STORE_DAILY = 'mahjong-daily.v1';
   var KEEP_BEST = 2000;
-  var SITE_VERSION = '1.14';
+  var SITE_VERSION = '1.15';
 
   var el = {
     fact: document.getElementById('fact'),
@@ -42,6 +42,7 @@
     themes: document.getElementById('themes'),
     worlds: document.getElementById('worlds'),
     tileSets: document.getElementById('tilesets'),
+    layouts: document.getElementById('layouts'),
     sound: document.getElementById('sound'),
     haptics: document.getElementById('haptics'),
     voice: document.getElementById('voice'),
@@ -184,6 +185,7 @@
   settings.theme = E.themeById(settings.theme).id;
   settings.tileSet = settings.tileSet && settings.tileSet !== 'auto' && E.TILE_SETS[settings.tileSet] ? settings.tileSet : 'auto';
   settings.world = E.worldById(settings.world).id;
+  settings.layout = settings.layout === 'turtle' || settings.layout === 'portrait' ? settings.layout : 'auto';
 
   var daily = readStore(STORE_DAILY, {});
   daily.lastDone = typeof daily.lastDone === 'string' ? daily.lastDone : '';
@@ -401,6 +403,25 @@
     return E.worldById(state.world).tileSet;
   }
 
+  /* ---------- تخطيط اللوح: عمودي في الشاشة الطويلة، السلحفاة في العرضية ---------- */
+
+  function portraitNow() {
+    return window.innerHeight > window.innerWidth;
+  }
+
+  /* التخطيط اللي اللوح بيتبني بيه دلوقتي. «تلقائي» بيختار العمودي في
+     الوضع الطولي والسلحفاة في العرضي، والتخطيط العمودي بيتغيّر مع المرحلة. */
+  function activeLayoutId() {
+    if (settings.layout === 'turtle') return 'turtle';
+    if (settings.layout === 'portrait') return E.portraitLayoutForLevel(state.level).id;
+    if (!portraitNow()) return 'turtle';
+    return E.portraitLayoutForLevel(state.level).id;
+  }
+
+  function classicBoard() {
+    return E.makeClassicBoard('classic-' + Date.now(), settings.tileSet, E.motifCountForLevel(state.level), activeLayoutId());
+  }
+
   function applyTheme() {
     var theme = E.themeById(activeTheme());
     document.documentElement.setAttribute('data-theme', theme.id);
@@ -418,7 +439,7 @@
     /* في الوضع الكلاسيكي اللوح هو السلحفاة نفسها، فتغيير الرموز بيعيد بناءها
        بالرموز الجديدة بدل ما يقلب اللعب للوح تاني */
     board = state.mode === 'classic'
-      ? E.makeClassicBoard('classic-' + Date.now(), settings.tileSet, 36)
+      ? classicBoard()
       : E.makeBoard(state.level, state.world);
     builtKey = '';
     startClock();
@@ -471,6 +492,30 @@
           play('pick');
         });
         el.tileSets.appendChild(chip);
+      });
+    }
+
+    if (el.layouts) {
+      el.layouts.innerHTML = '';
+      var layoutOptions = [
+        { id: 'auto', name: 'تلقائي' },
+        { id: 'portrait', name: 'عمودي' },
+        { id: 'turtle', name: 'السلحفاة' }
+      ];
+      layoutOptions.forEach(function (option) {
+        var chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'mj-chip' + (settings.layout === option.id ? ' mj-chip-on' : '');
+        chip.setAttribute('data-layout', option.id);
+        chip.textContent = option.name;
+        chip.addEventListener('click', function () {
+          settings.layout = option.id;
+          persistSettings();
+          buildChips();
+          if (state.mode === 'classic') { reloadBoard(); }
+          play('pick');
+        });
+        el.layouts.appendChild(chip);
       });
     }
 
@@ -1884,7 +1929,7 @@
     state.mode = 'classic';
     state.resumedFrom = 0;
     resetBoardState();
-    board = E.makeClassicBoard('classic-' + Date.now(), settings.tileSet, 36);
+    board = classicBoard();
     builtKey = '';
     render();
     startClock();
@@ -1982,6 +2027,15 @@
   function relayoutBoard() {
     applyOrientationLayout();
     if (!board || !board.layered) return;
+    /* لو التخطيط «تلقائي» واللاعب لسه ما لعبش، اللوح بيتبني من جديد
+       بالتخطيط اللي يناسب الاتجاه الجديد بدل ما يفضل زي ما هو */
+    if (settings.layout === 'auto' && state.mode === 'classic' && !state.cleared.length && !state.moves) {
+      var want = activeLayoutId();
+      if ((board.layout || 'turtle') !== want) {
+        reloadBoard();
+        return;
+      }
+    }
     buildLayeredDom();
     paintLayered();
     paintRotateHint();
@@ -2126,7 +2180,7 @@
   state.level = worldState(state.world).level;
   state.resumedFrom = state.level > 1 ? state.level : 0;
   state.mode = 'classic';
-  board = E.makeClassicBoard('classic-' + Date.now(), settings.tileSet, 36);
+  board = classicBoard();
   state.finalMs = 0;
   state.startedAt = Date.now();
   render();
