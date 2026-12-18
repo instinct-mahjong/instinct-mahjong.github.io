@@ -13,12 +13,13 @@
   var STORE_SETTINGS = 'mahjong-settings.v1';
   var STORE_DAILY = 'mahjong-daily.v1';
   var KEEP_BEST = 2000;
-  var SITE_VERSION = '1.13';
+  var SITE_VERSION = '1.14';
 
   var el = {
     fact: document.getElementById('fact'),
     board: document.getElementById('board'),
     status: document.getElementById('status'),
+    hudText: document.getElementById('hud-text'),
     moves: document.getElementById('moves'),
     clock: document.getElementById('clock'),
     restart: document.getElementById('restart'),
@@ -320,9 +321,10 @@
   };
 
   function showBubble(text) {
-    if (!el.character || !el.bubble) return;
-    el.character.hidden = false;
+    if (!el.bubble) return;
     el.bubble.textContent = text;
+    /* الشخصية مش على شاشة اللعب خلاص، كلامها بيظهر في سطر قصير فوق اللوح */
+    toast(text);
     el.bubble.classList.add('mj-bubble-on');
     if (bubbleTimer) window.clearTimeout(bubbleTimer);
     bubbleTimer = window.setTimeout(function () {
@@ -413,7 +415,11 @@
     if (state.mode === 'duo') { startDuo(); return; }
     if (state.mode === 'daily') { startDaily(); return; }
     resetBoardState();
-    board = E.makeBoard(state.level, state.world);
+    /* في الوضع الكلاسيكي اللوح هو السلحفاة نفسها، فتغيير الرموز بيعيد بناءها
+       بالرموز الجديدة بدل ما يقلب اللعب للوح تاني */
+    board = state.mode === 'classic'
+      ? E.makeClassicBoard('classic-' + Date.now(), settings.tileSet, 36)
+      : E.makeBoard(state.level, state.world);
     builtKey = '';
     startClock();
     render();
@@ -513,7 +519,42 @@
       return;
     }
     el.clock.className = 'mj-clock';
-    el.clock.textContent = 'الوقت ' + clockText(elapsedMs());
+    el.clock.textContent = clockText(elapsedMs());
+    paintHud();
+  }
+
+  /* ---------- سطر الحالة الرفيع فوق اللوح ---------- */
+
+  function hudWorldLabel() {
+    if (state.mode === 'challenge') return 'تحدي ٦٠ ثانية';
+    if (state.mode === 'daily') return 'تحدي اليوم';
+    if (state.mode === 'duo') return 'اتنين · مرحلة ' + toArabic(state.duoLevel);
+    var world = E.worldById(state.world);
+    return world.short + ' · مرحلة ' + toArabic(state.level);
+  }
+
+  function paintHud() {
+    if (!el.hudText) return;
+    var parts = [hudWorldLabel()];
+    if (state.mode === 'challenge') {
+      parts.push('فاضل ' + clockText(state.challengeDone ? 0 : Math.max(0, state.challengeEndsAt - Date.now())));
+      parts.push('الأزواج ' + toArabic(state.challengeScore));
+    } else {
+      parts.push(clockText(elapsedMs()));
+      parts.push('الحركات ' + toArabic(state.moves));
+      if (board) parts.push(toArabic(board.tiles - state.cleared.length) + ' طوبة');
+    }
+    el.hudText.textContent = parts.join(' · ');
+  }
+
+  var lastSay = '';
+
+  /* رسالة قصيرة تظهر لحظة وتختفي، مش سطر دائم على الشاشة */
+  function say(text) {
+    if (el.status) el.status.textContent = text;
+    if (!text || text === lastSay) return;
+    lastSay = text;
+    toast(text);
   }
 
   function startClock() {
@@ -844,7 +885,7 @@
     } else {
       el.play.hidden = false;
       el.win.hidden = true;
-      el.status.textContent = levelDone
+      say(levelDone
         ? (state.mode === 'daily' ? 'تحدي اليوم خلص!' : 'المرحلة ' + toArabic(state.level) + ' خلصت في ' + clockText(state.finalMs) + ' · ' + starsMark(state.stars))
         : state.wrong.length
           ? 'مش زوج. جرّب تاني.'
@@ -856,7 +897,7 @@
                 ? 'دور لاعب ' + toArabic(state.duoTurn + 1) + ': دوس على طوبة وبعدين على اللي زيها.'
                 : state.mode === 'levels' && state.resumedFrom > 1
                   ? 'كمّلت من المرحلة ' + toArabic(state.resumedFrom) + '.'
-                  : 'دوس على طوبة، وبعدين على اللي زيها.';
+                  : 'دوس على طوبة، وبعدين على اللي زيها.');
       el.moves.textContent = state.mode === 'challenge' ? 'الأزواج ' + toArabic(state.challengeScore) : 'الحركات ' + toArabic(state.moves);
       el.restart.textContent = state.confirmRestart ? 'متأكد؟ دوس تاني' : 'ابدأ المرحلة من جديد';
       el.daily.textContent = daily.lastDone === E.todayString() ? 'تحدي اليوم ✓' : 'تحدي اليوم';
@@ -864,6 +905,7 @@
 
     el.note.textContent = storageOk ? '' : 'مش قادر يحفظ التقدم على الجهاز ده، التقدم بيضيع لو قفلت الصفحة.';
     paintClock();
+    paintHud();
     updateTileSetChips();
   }
 
@@ -1875,24 +1917,9 @@
     sheetMoved = false;
   }
 
+  /* مفيش حاجة بتتنقل بين الاتجاهين خلاص: الشيت ثابت في الصفحة */
   function applyOrientationLayout() {
-    var landscape = window.innerWidth > window.innerHeight;
-    if (landscape) {
-      /* في الأفقي الشريط الرفيع بس هو اللي على الشاشة، وزرار اللوح كله
-         بيقعد جنب زرار الإعدادات */
-      moveIntoSHeet();
-      if (el.fitBtn && el.sheetBtn && el.sheetBtn.parentNode &&
-          el.fitBtn.parentNode !== el.sheetBtn.parentNode) {
-        el.sheetBtn.parentNode.insertBefore(el.fitBtn, el.sheetBtn);
-      }
-    } else {
-      /* في الطولي الشكل زي الأول، وزرار اللوح كله بيقعد جنب الحركات والوقت */
-      restoreFromSheet();
-      if (el.fitBtn && el.clock && el.clock.parentNode &&
-          el.fitBtn.parentNode !== el.clock.parentNode) {
-        el.clock.parentNode.appendChild(el.fitBtn);
-      }
-    }
+    if (el.sheet) el.sheet.hidden = true;
   }
 
   function openSheet() {
@@ -1914,8 +1941,24 @@
     applyView();
   }
 
+  /* ⤢ بينقّل بين «اللوح كله» و«الطوبة بمقاس صباع» */
+  function toggleZoom() {
+    if (!zoomLayer) return;
+    if (view.scale > 1.05) { fitBoard(); return; }
+    var bw = el.board.clientWidth || window.innerWidth;
+    var bh = el.board.clientHeight || (window.innerHeight - 46);
+    var tile = parseFloat(el.board.style.getPropertyValue('--mj-tile')) || 26;
+    var next = Math.max(1.3, Math.min(3, 46 / tile));
+    next = Math.round(next * 20) / 20;
+    view.scale = next;
+    view.tx = (bw - zoomLayer.offsetWidth * next) / 2;
+    view.ty = (bh - zoomLayer.offsetHeight * next) / 2;
+    clampView();
+    applyView();
+  }
+
   function wireSheet() {
-    if (el.fitBtn) el.fitBtn.addEventListener('click', fitBoard);
+    if (el.fitBtn) el.fitBtn.addEventListener('click', toggleZoom);
     if (el.sheetBtn) el.sheetBtn.addEventListener('click', openSheet);
     if (el.sheetX) el.sheetX.addEventListener('click', closeSheet);
     if (el.sheet) {
@@ -1923,7 +1966,15 @@
         if (event.target === el.sheet) closeSheet();
       });
     }
-    applyOrientationLayout();
+    /* أي حاجة في الشيت بتتعمل، الشيت بيقفل ونرجع للوح */
+    if (el.sheetBody) {
+      el.sheetBody.addEventListener('click', function (event) {
+        var target = event.target;
+        if (target && target.closest && target.closest('.mj-btn, .mj-chip')) {
+          window.setTimeout(closeSheet, 60);
+        }
+      });
+    }
   }
 
   var relayoutTimer = null;
@@ -1974,38 +2025,11 @@
        (بما فيه الراس والذيل) زائد هامش صغير على كل ناحية، فمفيش طوبة تتقطع */
     var tilesAcross = board.sizeX / 2;
     var tilesDown = board.sizeY / 2;
-    /* في الوضع الطولي البانل بياخد عرض الشاشة كله، وفي الأفقي بياخد
-       العمود بتاعه جنب شريط التحكم */
-    var stage = el.board.parentElement;
-    var stageStyle = (stage && window.getComputedStyle) ? window.getComputedStyle(stage) : null;
-    var landscape = window.innerWidth > window.innerHeight;
-    var stagePad = stageStyle ? Math.round(parseFloat(stageStyle.paddingLeft) || 0) : 0;
-    el.board.style.marginLeft = landscape ? '0px' : (-stagePad + 'px');
-    el.board.style.marginRight = landscape ? '0px' : (-stagePad + 'px');
-    el.board.style.width = '100%';
+    /* اللوح بياخد الشاشة كلها تحت الشريط الرفيع، والطوبة بتتحسب على قد
+       اللي الشاشة بتديه: أوسع صف كامل × أطول عمود، من غير هوامش جنب */
     var boardW = el.board.clientWidth || window.innerWidth;
-    var availH;
-    if (landscape) {
-      /* في الأفقي اللوح بيملا الشاشة كلها لفوق الشريط، فبنقيس الارتفاع
-         اللي الـ flex إداه للوح نفسه */
-      el.board.style.height = '';
-      availH = Math.max(140, el.board.clientHeight - 6);
-    } else {
-      var used = 0;
-      if (stage) {
-        for (var kidIndex = 0; kidIndex < stage.children.length; kidIndex += 1) {
-          var kid = stage.children[kidIndex];
-          if (kid === el.board || kid.hidden) continue;
-          var kidStyle = window.getComputedStyle(kid);
-          if (kidStyle.display === 'none' || kidStyle.position === 'fixed') continue;
-          used += kid.offsetHeight;
-        }
-        used += 6 * Math.max(0, stage.children.length - 1);
-      }
-      availH = Math.max(200, (window.innerHeight || 640) - used - 14);
-    }
-    el.board.style.width = boardW + 'px';
-    var edge = Math.max(4, Math.round(boardW * 0.012));
+    var availH = el.board.clientHeight || (window.innerHeight - 46);
+    var edge = 2;
     var byWidth = Math.floor((boardW - 2 * edge) / tilesAcross);
     var byHeight = Math.floor((availH - 2 * edge) / tilesDown);
     var tile = Math.min(byWidth, byHeight);
@@ -2015,16 +2039,15 @@
     var face = tile - gap;
     var contentW = Math.round(tilesAcross * tile);
     var contentH = Math.round(tilesDown * tile);
-    /* البانل بيحتضن اللوح رأسياً: مش أطول من محتواه، والفراغ الزيادة يروح للصفحة */
-    var padV = landscape ? 4 : Math.max(6, Math.round(tile * 0.45));
-    if (!landscape) el.board.style.height = Math.round(contentH + 2 * padV) + 'px';
     el.board.style.setProperty('--mj-tile', tile + 'px');
     zoomLayer.style.left = '0px';
     zoomLayer.style.top = '0px';
     zoomLayer.style.width = contentW + 'px';
     zoomLayer.style.height = contentH + 'px';
-    /* بنفتح مزوّمين شوية عشان الطوبة تبقى بمقاس صباع، وزرار «اللوح كله» بيرجّعها */
-    view.scale = Math.min(3, 1.3);
+    /* اللوح بيفتح كله على الشاشة طول ما الطوبة مقاسها معقول، ولو الشاشة
+       ضيقة على السلحفاة بيفتح مزوّم لحد ما الطوبة تبقى ٤٠ بكسل، وزرار ⤢
+       بيرجّع اللوح كله في لمسة */
+    view.scale = 1;
     view.tx = 0;
     view.ty = 0;
     clampView();
@@ -2078,11 +2101,12 @@
       el.winLine.textContent = '١٤٤ طوبة في ' + toArabic(state.moves) + ' حركة';
     }
     var left = board.tiles - state.cleared.length;
-    el.status.textContent = left > 0
-      ? 'فاضل ' + toArabic(left) + ' طوبة · الطوبة الباهتة مش فاضية'
-      : 'خلصت';
+    say(left > 0
+      ? 'فاضل ' + toArabic(left) + ' طوبة'
+      : 'خلصت');
     el.moves.textContent = 'الحركات ' + toArabic(state.moves);
     paintClock();
+    paintHud();
     if (el.undo) el.undo.disabled = !canUndo();
   }
 

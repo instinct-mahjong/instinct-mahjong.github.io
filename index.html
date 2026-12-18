@@ -17,98 +17,44 @@
 </head>
 <body>
 <main class="mj-stage">
-  <div class="mj-top">
-  <header class="mj-head">
-    <h1 class="mj-title">ماهجونج</h1>
-    <p class="mj-fact" id="fact"></p>
-    <div class="mj-worlds" id="worlds" role="group" aria-label="العوالم"></div>
-    <div class="mj-tools">
-      <div class="mj-themes" id="themes" role="group" aria-label="شكل اللعبة"></div>
-      <div class="mj-themes" id="tilesets" role="group" aria-label="الرموز"></div>
-      <div class="mj-photo-wrap">
-        <button type="button" class="mj-chip mj-chip-photo" id="photo-btn"><span aria-hidden="true">📷</span> صورتي</button>
-        <div class="mj-photo" id="photo-box" hidden>
-          <img class="mj-photo-img" id="photo-img" alt="صورتك في اللعبة">
-          <button type="button" class="mj-photo-x" id="photo-remove" aria-label="شيل الصورة">✕</button>
-        </div>
-        <input type="file" id="photo-input" accept="image/*" class="mj-photo-input" aria-label="اختار صورة من معرض الموبايل">
-      </div>
-      <div class="mj-switches">
-        <button type="button" class="mj-chip mj-chip-icon" id="voice" aria-pressed="true" aria-label="صوت الشخصية"><span aria-hidden="true">🗣️</span></button>
-        <button type="button" class="mj-chip mj-chip-icon" id="sound" aria-pressed="true" aria-label="الصوت"><span aria-hidden="true">🔊</span></button>
-        <button type="button" class="mj-chip mj-chip-icon" id="haptics" aria-pressed="true" aria-label="الاهتزاز"><span aria-hidden="true">📳</span></button>
-      </div>
+  <div class="mj-play" id="play">
+    <header class="mj-hud">
+      <button type="button" class="mj-icon-btn" id="sheet-btn" aria-label="القائمة" title="القائمة">☰</button>
+      <p class="mj-hud-line" id="hud"><span id="hud-text"></span></p>
+      <button type="button" class="mj-icon-btn" id="fit-btn" aria-label="كبّر اللوح" title="كبّر اللوح">⤢</button>
+    </header>
+
+    <div class="mj-board" id="board" role="group" aria-label="لوح اللعب"></div>
+
+    <div class="mj-duo" id="duo" hidden>
+      <span class="mj-duo-player" id="duo-a"></span>
+      <span class="mj-duo-player" id="duo-b"></span>
     </div>
-  </header>
 
-  </div>
-
-  <div class="mj-duo" id="duo" hidden>
-    <span class="mj-duo-player" id="duo-a"></span>
-    <span class="mj-duo-player" id="duo-b"></span>
-  </div>
-
-  <div class="mj-board" id="board" role="group" aria-label="لوح اللعب"></div>
-
-  <div class="mj-bottom">
-  <div class="mj-rotate" id="rotate-hint" hidden>
-    <span>لف التليفون عشان البلاطات تكبر</span>
-    <button type="button" class="mj-rotate-x" id="rotate-hint-x" aria-label="قفل التنبيه">✕</button>
-  </div>
-  <p class="mj-legend" id="legend"></p>
-
-  <div class="mj-foot">
-    <div id="play">
-      <p class="mj-status" id="status" role="status" aria-live="polite"></p>
-      <div class="mj-row">
-        <span class="mj-moves" id="moves"></span>
-        <span class="mj-clock" id="clock"></span>
-      </div>
-      <div class="mj-row mj-row-buttons" id="row-extra">
-        <button type="button" class="mj-btn mj-btn-quiet" id="daily">تحدي اليوم</button>
-        <button type="button" class="mj-btn mj-btn-quiet" id="challenge">تحدي ٦٠ ثانية</button>
-        <button type="button" class="mj-btn mj-btn-quiet" id="duo-btn">اتنين على الموبايل</button>
-      </div>
-      <div class="mj-row mj-row-buttons" id="row-play">
-        <button type="button" class="mj-btn mj-btn-quiet" id="undo">تراجع</button>
-        <button type="button" class="mj-btn mj-btn-quiet" id="hint">تلميح</button>
-        <button type="button" class="mj-btn mj-btn-quiet" id="restart">إعادة</button>
-      </div>
-      <div class="mj-row mj-row-buttons" id="row-more">
-        <button type="button" class="mj-btn mj-btn-quiet" id="achievements-btn">الإنجازات</button>
-        <button type="button" class="mj-btn mj-btn-quiet" id="results-btn">نتايجي</button>
-      </div>
+    <div class="mj-offscreen" hidden aria-hidden="true">
+      <span class="mj-clock" id="clock"></span>
+      <span class="mj-moves" id="moves"></span>
     </div>
-    <div id="win" class="mj-win" role="status" hidden>
-      <p class="mj-win-title" id="win-title"></p>
-      <p class="mj-win-line" id="win-line"></p>
-      <div class="mj-row mj-row-buttons">
-        <button type="button" class="mj-btn mj-btn-primary" id="again">ابدأ من الأول</button>
-        <button type="button" class="mj-btn mj-btn-quiet" id="back">رجوع للمراحل</button>
-      </div>
-      <button type="button" class="mj-btn mj-btn-quiet mj-btn-share" id="share">شارك نتيجتك كصورة</button>
-    </div>
-    <button type="button" class="mj-btn mj-btn-install" id="install" hidden>ثبّت اللعبة على الشاشة</button>
+
+    <p class="mj-status" id="status" role="status" aria-live="polite" hidden></p>
+    <p class="mj-fact" id="fact" hidden></p>
+    <p class="mj-legend" id="legend" hidden></p>
   </div>
 
-  <p class="mj-note" id="note"></p>
-  <p class="mj-version" id="version"></p>
-  <button type="button" class="mj-icon-btn" id="fit-btn" aria-label="اللوح كله" title="اللوح كله">⤢</button>
-  <button type="button" class="mj-icon-btn" id="sheet-btn" aria-label="العوالم والإعدادات" title="العوالم والإعدادات">☰</button>
+  <div id="win" class="mj-win" role="status" hidden>
+    <p class="mj-win-title" id="win-title"></p>
+    <p class="mj-win-line" id="win-line"></p>
+    <div class="mj-row mj-row-buttons">
+      <button type="button" class="mj-btn mj-btn-primary" id="again">ابدأ من الأول</button>
+      <button type="button" class="mj-btn mj-btn-quiet" id="back">رجوع للمراحل</button>
+    </div>
+    <button type="button" class="mj-btn mj-btn-quiet mj-btn-share" id="share">شارك نتيجتك كصورة</button>
   </div>
-  <p class="mj-closing">١٠٠٠٠ مرحلة في كل عالم (فرعوني، صحراوي، نيلي) — ٣٠٠٠٠ مرحلة، والصعوبة بتزيد كل ما تتقدم: اللوح بيكبر من ٨ لـ ٧٢ طوبة، والأشكال بتبقى أعقد، والرموز بتزيد. نجوم على كل مرحلة حسب سرعتك، إنجازات بتفتح رموز وثيمات، نتايجك بأحسن وقت، تحدي يومي، تحدي ٦٠ ثانية، ولعب اتنين على موبايل واحد. تقدمك محفوظ على جهازك.</p>
+
+  <button type="button" class="mj-btn mj-btn-install" id="install" hidden>ثبّت اللعبة على الشاشة</button>
 
   <div class="mj-character" id="character" hidden aria-hidden="true">
     <div class="mj-bubble" id="bubble"></div>
-    <svg class="mj-figure" viewBox="0 0 64 88" aria-hidden="true" focusable="false">
-      <path d="M32 6c-7 0-11 5-11 11 0 5 3 9 7 10l-1 4c-7 3-11 9-11 17v18h32V48c0-8-4-14-11-17l-1-4c4-1 7-5 7-10 0-6-4-11-11-11Z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="2"/>
-      <path d="M21 17c4-6 18-6 22 0" stroke="currentColor" stroke-width="2" fill="none"/>
-      <circle cx="27" cy="20" r="1.6" fill="currentColor"/>
-      <circle cx="37" cy="20" r="1.6" fill="currentColor"/>
-      <path d="M28 27c2 1.4 6 1.4 8 0" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>
-      <path d="M14 44h36" stroke="currentColor" stroke-width="2"/>
-      <path d="M24 63h16" stroke="currentColor" stroke-width="2"/>
-    </svg>
   </div>
 
   <div class="mj-toast" id="toast" hidden role="status"></div>
@@ -122,10 +68,68 @@
       <div class="mj-modal-body" id="modal-body"></div>
     </div>
   </div>
-  <div class="mj-sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-label="العوالم والإعدادات">
+
+  <div class="mj-sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-label="القائمة">
     <div class="mj-sheet-card">
-      <button type="button" class="mj-sheet-x" id="sheet-x" aria-label="قفل">✕</button>
-      <div class="mj-sheet-body" id="sheet-body"></div>
+      <div class="mj-sheet-head">
+        <h2 class="mj-sheet-title">ماهجونج</h2>
+        <button type="button" class="mj-sheet-x" id="sheet-x" aria-label="قفل">✕</button>
+      </div>
+      <div class="mj-sheet-body" id="sheet-body">
+        <section class="mj-sec">
+          <h3 class="mj-sec-title">العوالم</h3>
+          <div class="mj-worlds" id="worlds" role="group" aria-label="العوالم"></div>
+        </section>
+
+        <section class="mj-sec">
+          <h3 class="mj-sec-title">الرموز</h3>
+          <div class="mj-themes" id="tilesets" role="group" aria-label="الرموز"></div>
+        </section>
+
+        <section class="mj-sec">
+          <h3 class="mj-sec-title">الشكل</h3>
+          <div class="mj-themes" id="themes" role="group" aria-label="شكل اللعبة"></div>
+        </section>
+
+        <section class="mj-sec">
+          <div class="mj-tools">
+            <div class="mj-photo-wrap">
+              <button type="button" class="mj-chip mj-chip-photo" id="photo-btn"><span aria-hidden="true">📷</span> صورتي</button>
+              <div class="mj-photo" id="photo-box" hidden>
+                <img class="mj-photo-img" id="photo-img" alt="صورتك في اللعبة">
+                <button type="button" class="mj-photo-x" id="photo-remove" aria-label="شيل الصورة">✕</button>
+              </div>
+              <input type="file" id="photo-input" accept="image/*" class="mj-photo-input" aria-label="اختار صورة من معرض الموبايل">
+            </div>
+            <div class="mj-switches">
+              <button type="button" class="mj-chip mj-chip-icon" id="voice" aria-pressed="true" aria-label="صوت الشخصية"><span aria-hidden="true">🗣️</span></button>
+              <button type="button" class="mj-chip mj-chip-icon" id="sound" aria-pressed="true" aria-label="الصوت"><span aria-hidden="true">🔊</span></button>
+              <button type="button" class="mj-chip mj-chip-icon" id="haptics" aria-pressed="true" aria-label="الاهتزاز"><span aria-hidden="true">📳</span></button>
+            </div>
+          </div>
+        </section>
+
+        <section class="mj-sec">
+          <div class="mj-row mj-row-buttons" id="row-play">
+            <button type="button" class="mj-btn mj-btn-quiet" id="undo">تراجع</button>
+            <button type="button" class="mj-btn mj-btn-quiet" id="hint">تلميح</button>
+            <button type="button" class="mj-btn mj-btn-quiet" id="restart">إعادة</button>
+          </div>
+          <div class="mj-row mj-row-buttons" id="row-extra">
+            <button type="button" class="mj-btn mj-btn-quiet" id="daily">تحدي اليوم</button>
+            <button type="button" class="mj-btn mj-btn-quiet" id="challenge">تحدي ٦٠ ثانية</button>
+            <button type="button" class="mj-btn mj-btn-quiet" id="duo-btn">اتنين على الموبايل</button>
+          </div>
+          <div class="mj-row mj-row-buttons" id="row-more">
+            <button type="button" class="mj-btn mj-btn-quiet" id="achievements-btn">الإنجازات</button>
+            <button type="button" class="mj-btn mj-btn-quiet" id="results-btn">نتايجي</button>
+          </div>
+        </section>
+
+        <p class="mj-note" id="note"></p>
+        <p class="mj-version" id="version"></p>
+        <p class="mj-closing">١٠٠٠٠ مرحلة في كل عالم (فرعوني، صحراوي، نيلي) — ٣٠٠٠٠ مرحلة، والصعوبة بتزيد كل ما تتقدم: اللوح بيكبر من ٨ لـ ٧٢ طوبة، والأشكال بتبقى أعقد، والرموز بتزيد. نجوم على كل مرحلة حسب سرعتك، إنجازات بتفتح رموز وثيمات، نتايجك بأحسن وقت، تحدي يومي، تحدي ٦٠ ثانية، ولعب اتنين على موبايل واحد. تقدمك محفوظ على جهازك.</p>
+      </div>
     </div>
   </div>
 </main>

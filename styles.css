@@ -1180,3 +1180,192 @@ body {
 .mj-sheet .mj-chip { font-size: 13px; padding: 8px 12px; }
 .mj-sheet .mj-worlds, .mj-sheet .mj-themes { flex-wrap: wrap; }
 .mj-sheet .mj-title { font-size: 22px; }
+
+/* ---------- v1.14: اللوح بياخد الشاشة كلها، وشريط رفيع فوق ---------- */
+/* مفيش كروت ولا هوامش: الخلفية الخضرا هي الشاشة، واللوح مرسوم فوقها،
+   وسطر واحد رفيع فيه الحالة، وزرارين صغيرين. أي حاجة تانية في الشيت. */
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  display: block;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 32%, var(--mj-board-1) 0%, var(--mj-board-2) 58%, var(--mj-board-3) 100%) fixed;
+  overscroll-behavior: none;
+}
+
+.mj-stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.mj-play { position: absolute; inset: 0; display: block; }
+
+.mj-hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: calc(6px + env(safe-area-inset-top, 0px)) 8px 6px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(5, 22, 20, .55) 0%, rgba(5, 22, 20, 0) 100%);
+}
+
+.mj-hud > * { pointer-events: auto; }
+
+.mj-hud-line {
+  flex: 1 1 auto;
+  margin: 0;
+  min-width: 0;
+  display: block;
+  text-align: center;
+  font-size: 12px;
+  line-height: 16px;
+  color: #f4ead4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .55);
+}
+
+.mj-hud-item { display: inline; }
+.mj-hud-item + .mj-hud-item::before { content: '·'; margin: 0 6px; opacity: .6; }
+
+#sheet-btn { display: inline-flex; }
+
+.mj-icon-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .16);
+  color: #f8f1e0;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mj-icon-btn:active { background: rgba(255, 255, 255, .3); }
+
+/* اللوح: من تحت الشريط لآخر الشاشة، من غير هوامش جنب */
+.mj-board,
+.mj-board.mj-layered {
+  position: absolute;
+  inset: 46px 0 0 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.mj-board:not(.mj-layered) { justify-content: center; align-content: center; place-items: center; padding: 10px; }
+
+.mj-layered .mj-tile-3d svg { width: 86%; height: 86%; }
+
+.mj-duo {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  right: 10px;
+  z-index: 24;
+}
+
+/* نتيجة المرحلة: كارت في النص فوق اللوح */
+.mj-win {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 60;
+  width: min(92vw, 420px);
+  padding: 20px 18px;
+  border-radius: 20px;
+  background: var(--mj-card);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, .5);
+}
+
+.mj-btn-install {
+  position: fixed;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+}
+
+/* الشيت: كل حاجة تانية بتعيش هنا */
+.mj-sheet { z-index: 70; padding: 0; align-items: flex-end; }
+
+.mj-sheet-card {
+  width: 100%;
+  max-width: 520px;
+  max-height: 92vh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 20px 20px 0 0;
+  background: var(--mj-card);
+}
+
+.mj-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px 6px;
+}
+
+.mj-sheet-title { margin: 0; font-size: 18px; font-weight: 600; color: var(--mj-ink); }
+
+.mj-sheet-x {
+  position: static;
+  font: inherit;
+  font-size: 15px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--mj-line);
+  background: var(--mj-btn-bg);
+  color: var(--mj-ink);
+  cursor: pointer;
+}
+
+.mj-sheet-body {
+  padding: 0 14px calc(20px + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mj-sec { padding: 12px 0; border-top: 1px solid var(--mj-line); }
+.mj-sec:first-child { border-top: 0; }
+.mj-sec-title { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--mj-ink-2); }
+.mj-sheet .mj-row-buttons { margin-top: 8px; }
+.mj-sheet .mj-row-buttons:first-child { margin-top: 0; }
+.mj-sheet .mj-btn { min-height: 40px; }
+.mj-sheet .mj-closing { margin-top: 10px; }
