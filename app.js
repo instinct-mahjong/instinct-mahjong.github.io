@@ -13,7 +13,7 @@
   var STORE_SETTINGS = 'mahjong-settings.v1';
   var STORE_DAILY = 'mahjong-daily.v1';
   var KEEP_BEST = 2000;
-  var SITE_VERSION = '1.12';
+  var SITE_VERSION = '1.13';
 
   var el = {
     fact: document.getElementById('fact'),
@@ -62,7 +62,15 @@
     toast: document.getElementById('toast'),
     version: document.getElementById('version'),
     rotateHint: document.getElementById('rotate-hint'),
-    rotateHintClose: document.getElementById('rotate-hint-x')
+    rotateHintClose: document.getElementById('rotate-hint-x'),
+    sheet: document.getElementById('sheet'),
+    sheetBody: document.getElementById('sheet-body'),
+    sheetX: document.getElementById('sheet-x'),
+    sheetBtn: document.getElementById('sheet-btn'),
+    fitBtn: document.getElementById('fit-btn'),
+    top: document.querySelector('.mj-top'),
+    rowExtra: document.getElementById('row-extra'),
+    rowMore: document.getElementById('row-more')
   };
 
   function toArabic(value) {
@@ -1080,7 +1088,7 @@
     if (!first) return;
     state.moves += 1;
 
-    if (first.motif.id === tile.motif.id) {
+    if (E.sameFace(first.motif, tile.motif)) {
       var firstButton = tileButtons.get(firstKey);
       var secondButton = tileButtons.get(tile.key);
       state.picked = [];
@@ -1155,7 +1163,7 @@
       if (!cell) return;
       if (state.cleared.indexOf(cell.key) !== -1) return;
       if (board.layered && !E.tileFree(board, cell, state.cleared)) return;
-      var id = cell.motif.id;
+      var id = cell.motif.group ? 'group:' + cell.motif.group : 'face:' + cell.motif.id;
       if (!byMotif[id]) byMotif[id] = [];
       byMotif[id].push(cell.key);
     });
@@ -1842,9 +1850,86 @@
 
   /* ---------- الدوران: إعادة رصف اللوح من غير ما اللعبة تبدأ من الأول ---------- */
 
+  /* ---------- الوضع الأفقي: الشرائح بتتحول لشيت فوق اللوح ---------- */
+
+  var sheetMoved = false;
+  var sheetHome = [];
+
+  function moveIntoSHeet() {
+    if (sheetMoved || !el.sheetBody) return;
+    var nodes = [el.top, el.rowExtra, el.rowMore].filter(Boolean);
+    sheetHome = nodes.map(function (node) {
+      return { node: node, parent: node.parentNode, next: node.nextSibling };
+    });
+    nodes.forEach(function (node) { el.sheetBody.appendChild(node); });
+    sheetMoved = true;
+  }
+
+  function restoreFromSheet() {
+    if (el.sheet) el.sheet.hidden = true;
+    if (!sheetMoved) return;
+    sheetHome.forEach(function (entry) {
+      if (entry.parent) entry.parent.insertBefore(entry.node, entry.next);
+    });
+    sheetHome = [];
+    sheetMoved = false;
+  }
+
+  function applyOrientationLayout() {
+    var landscape = window.innerWidth > window.innerHeight;
+    if (landscape) {
+      /* في الأفقي الشريط الرفيع بس هو اللي على الشاشة، وزرار اللوح كله
+         بيقعد جنب زرار الإعدادات */
+      moveIntoSHeet();
+      if (el.fitBtn && el.sheetBtn && el.sheetBtn.parentNode &&
+          el.fitBtn.parentNode !== el.sheetBtn.parentNode) {
+        el.sheetBtn.parentNode.insertBefore(el.fitBtn, el.sheetBtn);
+      }
+    } else {
+      /* في الطولي الشكل زي الأول، وزرار اللوح كله بيقعد جنب الحركات والوقت */
+      restoreFromSheet();
+      if (el.fitBtn && el.clock && el.clock.parentNode &&
+          el.fitBtn.parentNode !== el.clock.parentNode) {
+        el.clock.parentNode.appendChild(el.fitBtn);
+      }
+    }
+  }
+
+  function openSheet() {
+    if (!el.sheet) return;
+    el.sheet.hidden = false;
+    if (el.sheetX) el.sheetX.focus();
+  }
+
+  function closeSheet() {
+    if (!el.sheet) return;
+    el.sheet.hidden = true;
+  }
+
+  function fitBoard() {
+    view.scale = 1;
+    view.tx = 0;
+    view.ty = 0;
+    clampView();
+    applyView();
+  }
+
+  function wireSheet() {
+    if (el.fitBtn) el.fitBtn.addEventListener('click', fitBoard);
+    if (el.sheetBtn) el.sheetBtn.addEventListener('click', openSheet);
+    if (el.sheetX) el.sheetX.addEventListener('click', closeSheet);
+    if (el.sheet) {
+      el.sheet.addEventListener('click', function (event) {
+        if (event.target === el.sheet) closeSheet();
+      });
+    }
+    applyOrientationLayout();
+  }
+
   var relayoutTimer = null;
 
   function relayoutBoard() {
+    applyOrientationLayout();
     if (!board || !board.layered) return;
     buildLayeredDom();
     paintLayered();
@@ -1893,15 +1978,18 @@
        العمود بتاعه جنب شريط التحكم */
     var stage = el.board.parentElement;
     var stageStyle = (stage && window.getComputedStyle) ? window.getComputedStyle(stage) : null;
-    var sideBySide = Boolean(stageStyle && stageStyle.display === 'grid');
+    var landscape = window.innerWidth > window.innerHeight;
     var stagePad = stageStyle ? Math.round(parseFloat(stageStyle.paddingLeft) || 0) : 0;
-    el.board.style.marginLeft = sideBySide ? '0px' : (-stagePad + 'px');
-    el.board.style.marginRight = sideBySide ? '0px' : (-stagePad + 'px');
+    el.board.style.marginLeft = landscape ? '0px' : (-stagePad + 'px');
+    el.board.style.marginRight = landscape ? '0px' : (-stagePad + 'px');
     el.board.style.width = '100%';
     var boardW = el.board.clientWidth || window.innerWidth;
     var availH;
-    if (sideBySide) {
-      availH = Math.max(180, (stage.clientHeight || window.innerHeight) - 6);
+    if (landscape) {
+      /* في الأفقي اللوح بيملا الشاشة كلها لفوق الشريط، فبنقيس الارتفاع
+         اللي الـ flex إداه للوح نفسه */
+      el.board.style.height = '';
+      availH = Math.max(140, el.board.clientHeight - 6);
     } else {
       var used = 0;
       if (stage) {
@@ -1912,7 +2000,7 @@
           if (kidStyle.display === 'none' || kidStyle.position === 'fixed') continue;
           used += kid.offsetHeight;
         }
-        used += 10 * Math.max(0, stage.children.length - 1);
+        used += 6 * Math.max(0, stage.children.length - 1);
       }
       availH = Math.max(200, (window.innerHeight || 640) - used - 14);
     }
@@ -1928,13 +2016,17 @@
     var contentW = Math.round(tilesAcross * tile);
     var contentH = Math.round(tilesDown * tile);
     /* البانل بيحتضن اللوح رأسياً: مش أطول من محتواه، والفراغ الزيادة يروح للصفحة */
-    var padV = sideBySide ? 6 : Math.max(6, Math.round(tile * 0.45));
-    el.board.style.height = Math.round(contentH + 2 * padV) + 'px';
+    var padV = landscape ? 4 : Math.max(6, Math.round(tile * 0.45));
+    if (!landscape) el.board.style.height = Math.round(contentH + 2 * padV) + 'px';
     el.board.style.setProperty('--mj-tile', tile + 'px');
     zoomLayer.style.left = '0px';
     zoomLayer.style.top = '0px';
     zoomLayer.style.width = contentW + 'px';
     zoomLayer.style.height = contentH + 'px';
+    /* بنفتح مزوّمين شوية عشان الطوبة تبقى بمقاس صباع، وزرار «اللوح كله» بيرجّعها */
+    view.scale = Math.min(3, 1.3);
+    view.tx = 0;
+    view.ty = 0;
     clampView();
     applyView();
 
@@ -2002,6 +2094,9 @@
   paintPhoto();
   paintVersion();
   watchOrientation();
+  wireSheet();
+  /* رصفة تانية بعد ما الصفحة تستقر، عشان اللوح يتقاس على مقاسات نهائية */
+  window.setTimeout(relayoutBoard, 260);
 
   if (restoreFromV1()) persist();
   state.level = worldState(state.world).level;

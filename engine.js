@@ -451,6 +451,161 @@
     [4, 7, 13, 1]
   ];
 
+
+  /* ---------- أوجه الطوبات: رموز فرعونية واضحة ---------- */
+  /* كل وجه جوه مربع ٢٤×٢٤، شكل مليان غامق + لمسة ذهبي، بنفس سماكة الخط،
+     عشان يتقري من بعيد على ٢٦ لـ ٥٧ بكسل. */
+
+  var FACE_INK = '#17352f';
+  var FACE_GOLD = '#b07d1a';
+
+  function fg(d) { return '<path d="' + d + '" fill="' + FACE_INK + '"/>'; }
+  function fs(d, w) { return '<path d="' + d + '" fill="none" stroke="' + FACE_INK + '" stroke-width="' + (w || 1.7) + '" stroke-linecap="round" stroke-linejoin="round"/>'; }
+  function gg(d) { return '<path d="' + d + '" fill="' + FACE_GOLD + '"/>'; }
+  function gs(d, w) { return '<path d="' + d + '" fill="none" stroke="' + FACE_GOLD + '" stroke-width="' + (w || 1.7) + '" stroke-linecap="round" stroke-linejoin="round"/>'; }
+
+  var PHARAOH_FACES = [
+    {
+      id: 'eye', name: 'عين حورس',
+      path: gg('M4.2 11.6 Q9.4 5.6 14.6 11.6 Q9.4 17.6 4.2 11.6 Z')
+        + fs('M3.2 8.2 Q9 4.6 15.4 7.6', 1.8)
+        + '<circle cx="9.4" cy="11.6" r="2.1" fill="' + FACE_INK + '"/>'
+        + fs('M14.6 11.6 L17.4 13.6 L17.4 17.4 Q19.8 19.4 21.6 17.2', 1.7)
+    },
+    {
+      id: 'scarab', name: 'جعران',
+      path: '<ellipse cx="12" cy="13.4" rx="4.9" ry="6.1" fill="' + FACE_INK + '"/>'
+        + '<circle cx="12" cy="5.8" r="2.5" fill="' + FACE_INK + '"/>'
+        + gs('M12 8.6 L12 19.2', 1.4)
+        + fs('M7.1 9.6 L3.4 7.4 M7.1 13.4 L2.6 13.4 M7.4 17.2 L3.8 19.6', 1.5)
+        + fs('M16.9 9.6 L20.6 7.4 M16.9 13.4 L21.4 13.4 M16.6 17.2 L20.2 19.6', 1.5)
+    },
+    {
+      id: 'lotus', name: 'لوتس',
+      path: fg('M12 19.4 C8.2 15.6 8.8 8.6 12 3.6 C15.2 8.6 15.8 15.6 12 19.4 Z')
+        + fg('M12 19.4 C6.4 17.4 3.4 12.2 4.2 7.4 C8.6 9.4 11.2 14.4 12 19.4 Z')
+        + fg('M12 19.4 C17.6 17.4 20.6 12.2 19.8 7.4 C15.4 9.4 12.8 14.4 12 19.4 Z')
+        + gg('M4.6 19.6 Q12 23.4 19.4 19.6 L19.4 21 Q12 24.4 4.6 21 Z')
+    },
+    {
+      id: 'falcon', name: 'صقر',
+      path: fg('M9.2 7.4 Q5.6 12 7.6 17.6 L11.2 20.4 L15.4 18.4 Q18.2 12.6 15.6 8.2 Z')
+        + '<circle cx="15.6" cy="6.2" r="2.6" fill="' + FACE_INK + '"/>'
+        + fg('M18 5.6 L22 6.4 L18.2 8.4 Z')
+        + gg('M10.4 10.6 Q12.6 12.4 12 16.4 Q10 14.6 10.4 10.6 Z')
+        + fs('M9 19.6 L7 22 M13.4 19.6 L13.6 22', 1.6)
+    },
+    {
+      id: 'pyramid', name: 'هرم',
+      path: fg('M12 3.6 L21.4 20 L2.6 20 Z')
+        + gg('M12 3.6 L12 20 L21.4 20 Z')
+        + gs('M2.6 20 L21.4 20', 1.8)
+        + '<circle cx="19" cy="5.6" r="2.2" fill="' + FACE_GOLD + '"/>'
+    },
+    {
+      id: 'sphinx', name: 'أبو الهول',
+      path: fg('M5.4 9.6 L5.4 5.2 L10.6 5.2 L11.4 9.6 Z')
+        + fg('M8.2 5.2 L8.2 10.6')
+        + fg('M11.4 9.6 Q16.6 9.6 18.4 13.6 L19.6 19.6 L5.4 19.6 L5.4 13.6 Q7.4 10.6 11.4 9.6 Z')
+        + gg('M11.4 12.4 L17.4 12.4 L17.4 14.4 L11.4 14.4 Z')
+        + fs('M6.6 19.6 L6.6 22.2 M17.4 19.6 L17.4 22.2', 1.6)
+    },
+    {
+      id: 'boat', name: 'قارب النيل',
+      path: fg('M2.6 15.4 Q12 22.4 21.4 15.4 L20.2 18.6 Q12 24.2 3.8 18.6 Z')
+        + fs('M12 15.4 L12 4.6', 1.8)
+        + fg('M12.6 5.4 L20 12.4 L12.6 12.4 Z')
+        + gg('M12 3.4 L15.6 5.4 L12 7.4 Z')
+        + fs('M5 12.6 Q8.4 11.4 11.4 12.4', 1.5)
+    },
+    {
+      id: 'sun', name: 'قرص الشمس',
+      path: '<circle cx="12" cy="12" r="5.4" fill="' + FACE_GOLD + '"/>'
+        + '<circle cx="12" cy="12" r="2.4" fill="' + FACE_INK + '"/>'
+        + fs('M12 2.2 L12 4.6 M12 19.4 L12 21.8 M2.2 12 L4.6 12 M19.4 12 L21.8 12', 1.8)
+        + fs('M5.2 5.2 L6.9 6.9 M17.1 17.1 L18.8 18.8 M18.8 5.2 L17.1 6.9 M6.9 17.1 L5.2 18.8', 1.8)
+    },
+    {
+      id: 'star', name: 'نجمة',
+      path: fg('M12 2.6 L14.9 9.2 L22 9.9 L16.6 14.6 L18.2 21.6 L12 17.9 L5.8 21.6 L7.4 14.6 L2 9.9 L9.1 9.2 Z')
+        + gg('M12 8.2 L13.2 11.2 L16.4 11.4 L13.9 13.5 L14.7 16.6 L12 14.9 L9.3 16.6 L10.1 13.5 L7.6 11.4 L10.8 11.2 Z')
+    },
+    {
+      id: 'cobra', name: 'كوبرا',
+      path: fg('M8.4 7.6 Q12 2.8 15.6 7.6 Q15.6 12.4 12 12.4 Q8.4 12.4 8.4 7.6 Z')
+        + fs('M12 12.4 Q7.4 15 9.6 18.2 Q12.4 21.6 16 19.2', 2.6)
+        + '<circle cx="10.2" cy="7" r="1" fill="' + FACE_GOLD + '"/>'
+        + '<circle cx="13.8" cy="7" r="1" fill="' + FACE_GOLD + '"/>'
+    },
+    {
+      id: 'ankh', name: 'عنخ',
+      path: fs('M12 10.4 L12 22', 2.6)
+        + fs('M5.6 12.6 L18.4 12.6', 2.6)
+        + '<circle cx="12" cy="6.4" r="3.9" fill="none" stroke="' + FACE_GOLD + '" stroke-width="2.4"/>'
+    },
+    {
+      id: 'papyrus', name: 'بردي',
+      path: fs('M12 21.4 L6.4 5 M12 21.4 L9.2 3.4 M12 21.4 L12 2.6 M12 21.4 L14.8 3.4 M12 21.4 L17.6 5', 1.7)
+        + '<circle cx="6.4" cy="4.4" r="1.3" fill="' + FACE_GOLD + '"/>'
+        + '<circle cx="9.2" cy="2.8" r="1.3" fill="' + FACE_GOLD + '"/>'
+        + '<circle cx="12" cy="2" r="1.3" fill="' + FACE_GOLD + '"/>'
+        + '<circle cx="14.8" cy="2.8" r="1.3" fill="' + FACE_GOLD + '"/>'
+        + '<circle cx="17.6" cy="4.4" r="1.3" fill="' + FACE_GOLD + '"/>'
+        + fg('M7.4 19.4 Q12 21.8 16.6 19.4 L17.6 21.6 L6.4 21.6 Z')
+    },
+    {
+      id: 'feather', name: 'ريشة ماعت',
+      path: fg('M12 1.8 Q15.4 8.4 14.2 15.6 L12 21.8 L9.8 15.6 Q8.6 8.4 12 1.8 Z')
+        + gs('M12 4.4 L12 20.6', 1.5)
+        + gs('M12 7.6 L9.4 9.4 M12 7.6 L14.6 9.4 M12 11.4 L9.2 13.4 M12 11.4 L14.8 13.4 M12 15.2 L9.6 16.8 M12 15.2 L14.4 16.8', 1.2)
+    },
+    {
+      id: 'djed', name: 'عمود جد',
+      path: fg('M8.4 3.4 L15.6 3.4 L15.6 6.4 L8.4 6.4 Z')
+        + fg('M7.6 7.4 L16.4 7.4 L16.4 10.4 L7.6 10.4 Z')
+        + fg('M8.4 11.4 L15.6 11.4 L15.6 14.4 L8.4 14.4 Z')
+        + fg('M9.4 15.4 L14.6 15.4 L14.6 21.6 L9.4 21.6 Z')
+        + gg('M7.6 8.9 L16.4 8.9')
+    },
+    {
+      id: 'crown', name: 'تاج',
+      path: fg('M12 3.6 C14.6 8 15.6 13.4 15.2 18.6 L8.8 18.6 C8.4 13.4 9.4 8 12 3.6 Z')
+        + '<circle cx="12" cy="3.2" r="2.2" fill="' + FACE_INK + '"/>'
+        + gg('M7.4 18.6 L16.6 18.6 L16.6 21.8 L7.4 21.8 Z')
+        + fs('M9.6 12.4 Q12 13.8 14.4 12.4', 1.5)
+    },
+    {
+      id: 'cat', name: 'قطة',
+      path: fg('M7.4 8.4 L7.4 3.4 L10.6 6.2 L13.4 6.2 L16.6 3.4 L16.6 8.4 Q16.6 11.4 12 11.4 Q7.4 11.4 7.4 8.4 Z')
+        + fs('M12 11.4 L12 15.4 Q12 19.6 15.4 21.6', 2.2)
+        + fs('M12 15.4 Q8.6 19.6 5.4 21.6', 2.2)
+        + '<circle cx="10.2" cy="8" r="1" fill="' + FACE_GOLD + '"/>'
+        + '<circle cx="13.8" cy="8" r="1" fill="' + FACE_GOLD + '"/>'
+    }
+  ];
+
+  /* ١٦ رمز: أول ٨ بياخدوا ١٠ نسخ والباقي ٨ نسخ = ١٤٤ طوبة */
+  function classicTiles(seed) {
+    var numeric = seedNumber(seed);
+    var pool = [];
+    for (var i = 0; i < PHARAOH_FACES.length; i += 1) {
+      var face = PHARAOH_FACES[i];
+      var copies = i < 8 ? 10 : 8;
+      for (var c = 0; c < copies; c += 1) pool.push(face);
+    }
+    var order = seededShuffle(pool, numeric);
+    return order.map(function (item, index) {
+      return { key: numeric + '-' + index + '-a', motif: item };
+    });
+  }
+
+  /* مقارنة الأوجه (المجموعات اختيارية لو حبينا نضيف أوراق بونس بعدين) */
+  function sameFace(a, b) {
+    if (!a || !b) return false;
+    if (a.id === b.id) return true;
+    return Boolean(a.group && a.group === b.group);
+  }
+
   function classicSlots() {
     var slots = [];
     for (var r = 0; r < TURTLE_RUNS.length; r += 1) {
@@ -474,9 +629,8 @@
     var slots = classicSlots();
     var tiles = slots.length;                     /* ١٤٤ */
     var numeric = seedNumber(seed);
-    var built = buildTiles(numeric, tiles, tileSetId, motifCount || 36);
-    /* توزيع عشوائي ثابت حسب البذرة */
-    var order = seededShuffle(built, numeric);
+    /* أوجه الماهجونج الحقيقية بتتوزع على خانات السلحفاة */
+    var order = classicTiles(numeric);
     var cells = [];
     var maxX = 0;
     var maxY = 0;
@@ -670,6 +824,8 @@
   return {
     WORLDS: WORLDS,
     makeClassicBoard: makeClassicBoard,
+    sameFace: sameFace,
+    PHARAOH_FACES: PHARAOH_FACES,
     tileFree: tileFree,
     LEVELS_PER_WORLD: LEVELS_PER_WORLD,
     MIN_TILES: MIN_TILES,

@@ -1070,56 +1070,113 @@ body {
   cursor: pointer;
 }
 
-/* ---------- الوضع الأفقي: اللوح لوحده، والتحكم في عمود جانبي ---------- */
+/* ---------- شاشة اللعب ---------- */
+/* في الوضع الطولي كل حاجة زي ما كانت: الأغلفة دي مش بتأثر على الشكل */
+.mj-top, .mj-bottom { display: contents; }
+#sheet-btn { display: none; }
+
+.mj-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--mj-line);
+  border-radius: 10px;
+  background: var(--mj-chip-bg);
+  color: var(--mj-chip-ink);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* ---------- الوضع الأفقي: اللوح لوحده وشريط رفيع تحته ---------- */
+/* كل حاجة تانية بتروح للشيت: العنوان، العوالم، الثيمات، الرموز، الصورة،
+   المفاتيح، الأزرار الزيادة، والشرح. */
 @media (orientation: landscape) {
   html, body { height: 100%; }
   body { align-items: stretch; overflow: hidden; }
-
   .mj-stage {
     height: 100dvh;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 190px;
-    grid-template-rows: auto minmax(0, 1fr);
-    grid-template-areas: "board top" "board bottom";
-    gap: 6px;
-    padding: 4px 0;
-    align-items: start;
-  }
-
-  .mj-board { grid-area: board; align-self: center; }
-
-  .mj-top {
-    grid-area: top;
     display: flex;
     flex-direction: column;
-    gap: 5px;
-    min-height: 0;
-    overflow-y: auto;
-    padding: 0 6px;
+    gap: 3px;
+    padding: 3px 0;
+    align-items: stretch;
   }
+  .mj-board.mj-layered { flex: 1 1 auto; align-self: stretch; min-height: 0; }
+
+  .mj-top { display: none; }
+  .mj-sheet .mj-top { display: flex; flex-direction: column; gap: 10px; }
+  #sheet-btn { display: inline-flex; }
 
   .mj-bottom {
-    grid-area: bottom;
     display: flex;
-    flex-direction: column;
-    gap: 5px;
-    min-height: 0;
-    overflow-y: auto;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 6px;
     padding: 0 6px;
+    min-height: 0;
   }
-
-  .mj-head { gap: 5px; }
-  .mj-title { font-size: 19px; }
-  .mj-fact, .mj-note, .mj-closing, .mj-character, .mj-rotate, .mj-version { display: none !important; }
-  .mj-tools { flex-direction: column; align-items: stretch; gap: 5px; }
-  .mj-worlds, .mj-themes { gap: 4px; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
-  .mj-worlds::-webkit-scrollbar, .mj-themes::-webkit-scrollbar { display: none; }
-  .mj-world { padding: 4px 8px; border-radius: 10px; }
-  .mj-world-name { font-size: 12px; }
-  .mj-world-meta { display: none; }
-  .mj-chip { font-size: 11px; padding: 5px 8px; }
-  .mj-btn { font-size: 12px; min-height: 32px; padding: 0 10px; }
-  .mj-row { gap: 6px; flex-wrap: wrap; }
-  .mj-legend { display: none; }
-  .mj-moves, .mj-clock { font-size: 12px; }
+  .mj-rotate { display: none !important; }
+  .mj-foot { flex: 1 1 auto; min-width: 0; min-height: 0; }
+  #play { display: flex; flex-direction: row; align-items: center; gap: 8px; flex-wrap: nowrap; }
+  .mj-status { display: none; }
+  .mj-legend, .mj-note, .mj-version, .mj-closing, .mj-character { display: none; }
+  #row-extra, #row-more { display: none; }
+  .mj-sheet #row-extra, .mj-sheet #row-more { display: flex; }
+  .mj-row { gap: 6px; flex-wrap: nowrap; }
+  .mj-btn { font-size: 13px; min-height: 34px; padding: 0 12px; white-space: nowrap; }
+  .mj-moves, .mj-clock { font-size: 12px; white-space: nowrap; }
 }
+
+/* ---------- الشيت اللي بيفتح فوق اللوح ---------- */
+.mj-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  padding: 12px;
+  background: rgba(6, 26, 24, .55);
+}
+
+.mj-sheet[hidden] { display: none; }
+
+.mj-sheet-card {
+  position: relative;
+  margin: auto;
+  width: min(540px, 94vw);
+  max-height: 90dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px 18px;
+  border-radius: 16px;
+  background: var(--mj-card);
+  color: var(--mj-ink);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .35);
+}
+
+.mj-sheet-x {
+  align-self: flex-start;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1;
+  padding: 6px 10px;
+  border: 1px solid var(--mj-line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--mj-ink-2);
+  cursor: pointer;
+}
+
+.mj-sheet-body { display: flex; flex-direction: column; gap: 10px; }
+
+.mj-sheet .mj-btn { font-size: 14px; min-height: 40px; }
+.mj-sheet .mj-chip { font-size: 13px; padding: 8px 12px; }
+.mj-sheet .mj-worlds, .mj-sheet .mj-themes { flex-wrap: wrap; }
+.mj-sheet .mj-title { font-size: 22px; }

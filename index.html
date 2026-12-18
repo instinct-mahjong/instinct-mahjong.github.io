@@ -41,10 +41,11 @@
     </div>
   </header>
 
+  </div>
+
   <div class="mj-duo" id="duo" hidden>
     <span class="mj-duo-player" id="duo-a"></span>
     <span class="mj-duo-player" id="duo-b"></span>
-  </div>
   </div>
 
   <div class="mj-board" id="board" role="group" aria-label="لوح اللعب"></div>
@@ -63,17 +64,17 @@
         <span class="mj-moves" id="moves"></span>
         <span class="mj-clock" id="clock"></span>
       </div>
-      <div class="mj-row mj-row-buttons">
+      <div class="mj-row mj-row-buttons" id="row-extra">
         <button type="button" class="mj-btn mj-btn-quiet" id="daily">تحدي اليوم</button>
         <button type="button" class="mj-btn mj-btn-quiet" id="challenge">تحدي ٦٠ ثانية</button>
         <button type="button" class="mj-btn mj-btn-quiet" id="duo-btn">اتنين على الموبايل</button>
       </div>
-      <div class="mj-row mj-row-buttons">
+      <div class="mj-row mj-row-buttons" id="row-play">
         <button type="button" class="mj-btn mj-btn-quiet" id="undo">تراجع</button>
         <button type="button" class="mj-btn mj-btn-quiet" id="hint">تلميح</button>
-        <button type="button" class="mj-btn mj-btn-quiet" id="restart">ابدأ من الأول</button>
+        <button type="button" class="mj-btn mj-btn-quiet" id="restart">إعادة</button>
       </div>
-      <div class="mj-row mj-row-buttons">
+      <div class="mj-row mj-row-buttons" id="row-more">
         <button type="button" class="mj-btn mj-btn-quiet" id="achievements-btn">الإنجازات</button>
         <button type="button" class="mj-btn mj-btn-quiet" id="results-btn">نتايجي</button>
       </div>
@@ -92,6 +93,8 @@
 
   <p class="mj-note" id="note"></p>
   <p class="mj-version" id="version"></p>
+  <button type="button" class="mj-icon-btn" id="fit-btn" aria-label="اللوح كله" title="اللوح كله">⤢</button>
+  <button type="button" class="mj-icon-btn" id="sheet-btn" aria-label="العوالم والإعدادات" title="العوالم والإعدادات">☰</button>
   </div>
   <p class="mj-closing">١٠٠٠٠ مرحلة في كل عالم (فرعوني، صحراوي، نيلي) — ٣٠٠٠٠ مرحلة، والصعوبة بتزيد كل ما تتقدم: اللوح بيكبر من ٨ لـ ٧٢ طوبة، والأشكال بتبقى أعقد، والرموز بتزيد. نجوم على كل مرحلة حسب سرعتك، إنجازات بتفتح رموز وثيمات، نتايجك بأحسن وقت، تحدي يومي، تحدي ٦٠ ثانية، ولعب اتنين على موبايل واحد. تقدمك محفوظ على جهازك.</p>
 
@@ -117,6 +120,12 @@
         <button type="button" class="mj-modal-close" id="modal-close" aria-label="قفل">✕</button>
       </div>
       <div class="mj-modal-body" id="modal-body"></div>
+    </div>
+  </div>
+  <div class="mj-sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-label="العوالم والإعدادات">
+    <div class="mj-sheet-card">
+      <button type="button" class="mj-sheet-x" id="sheet-x" aria-label="قفل">✕</button>
+      <div class="mj-sheet-body" id="sheet-body"></div>
     </div>
   </div>
 </main>
