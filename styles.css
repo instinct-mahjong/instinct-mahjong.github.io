@@ -1442,3 +1442,254 @@ body {
   outline: 3px solid #ffd24a;
   outline-offset: -1px;
 }
+
+/* ---------- v1.19: شكل المرجع — وش أبيض بحرف أخضر وجنب أخضر، شريط فوق، دوك تحت ---------- */
+/* الخلفية: أخضر غامق بنقشة فرعونية خفيفة وفينييت */
+.mj-play {
+  background-color: #072e22;
+  background-image:
+    radial-gradient(ellipse 120% 60% at 50% 12%, rgba(30, 168, 108, .55) 0%, rgba(10, 74, 52, 0) 60%),
+    radial-gradient(ellipse 90% 55% at 50% 100%, rgba(3, 24, 18, .85) 0%, rgba(3, 24, 18, 0) 70%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'><g fill='none' stroke='rgba(255,255,255,0.09)' stroke-width='2'><circle cx='30' cy='30' r='10'/><path d='M30 40v18M22 48h16'/><path d='M90 70c0-8 8-12 8-12s8 4 8 12-8 14-8 14-8-6-8-14z'/><path d='M98 84v16'/></g></svg>"),
+    linear-gradient(180deg, #0d6f48 0%, #084b32 46%, #052a20 100%);
+  background-size: auto, auto, 120px 120px, auto;
+  background-repeat: no-repeat, no-repeat, repeat, no-repeat;
+}
+
+.mj-hud {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 4px;
+  background: none;
+  pointer-events: none;
+}
+
+.mj-hud > * { pointer-events: auto; }
+
+.mj-round-btn {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #d79a5c;
+  background: radial-gradient(circle at 36% 30%, #c9772f 0%, #8f4a17 62%, #6a3410 100%);
+  color: #ffe2b4;
+  font: inherit;
+  font-size: 21px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 7px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .28);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mj-round-btn:active { transform: translateY(1px); filter: brightness(1.08); }
+
+.mj-score {
+  flex: 1 1 auto;
+  margin: 0;
+  text-align: center;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: .5px;
+  color: #fdf8ec;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, .5), 0 4px 10px rgba(0, 0, 0, .45);
+}
+
+.mj-score-label {
+  color: #f6bb35;
+  text-shadow: 0 2px 0 #7c4a05, 0 3px 8px rgba(0, 0, 0, .55);
+}
+
+.mj-hud-offscreen {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  margin: 0;
+}
+
+/* صينية الطوبات اللي خلصت تحت النتيجة */
+.mj-tray {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(60px + env(safe-area-inset-top, 0px));
+  width: min(84%, 330px);
+  height: 44px;
+  z-index: 24;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  padding: 4px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #b06c26 0%, #8a4a12 100%);
+  box-shadow: 0 4px 9px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .3);
+}
+
+.mj-tray-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: #3d1a06;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, .65);
+}
+
+.mj-tray-slot svg { width: 84%; height: 84%; }
+
+/* اللوح بين الشريط والدوك */
+.mj-board,
+.mj-board.mj-layered {
+  inset: calc(112px + env(safe-area-inset-top, 0px)) 0 calc(86px + env(safe-area-inset-bottom, 0px)) 0;
+  background: transparent;
+}
+
+/* دوك الأربع أزرار */
+.mj-dock {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  z-index: 26;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(0deg, rgba(3, 22, 17, .7) 0%, rgba(3, 22, 17, 0) 100%);
+  pointer-events: none;
+}
+
+.mj-dock-btn {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  border-radius: 50%;
+  border: 3px solid #b4702c;
+  background: radial-gradient(circle at 38% 32%, #6d3510 0%, #451d06 66%, #2a1003 100%);
+  color: #f4cb8e;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 9px rgba(0, 0, 0, .5), inset 0 2px 0 rgba(255, 255, 255, .12);
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mj-dock-btn svg { width: 58%; height: 58%; fill: #f4cb8e; }
+.mj-dock-btn:active { transform: translateY(1px); filter: brightness(1.1); }
+.mj-dock-btn:disabled { opacity: .45; }
+.mj-dock-btn.mj-confirm { border-color: #f0c24a; box-shadow: 0 0 0 3px rgba(240, 194, 74, .5), 0 4px 9px rgba(0, 0, 0, .5); }
+
+.mj-badge {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 5px;
+  border-radius: 12px;
+  background: radial-gradient(circle at 40% 34%, #f04a38 0%, #bb1d10 100%);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 24px;
+  text-align: center;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .45);
+  pointer-events: none;
+}
+
+/* وش الطوبة: أبيض بحرف أخضر وجنب أخضر سميك وظل ناعم */
+.mj-layered .mj-tile-3d,
+.mj-board.mj-view-3d .mj-tile-3d {
+  border: 2px solid #35b04a;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #ffffff 0%, #f1f4ea 100%);
+  box-shadow:
+    3px 3px 0 0 #2f9e42,
+    4px 7px 8px rgba(0, 0, 0, .38),
+    inset 0 -2px 0 rgba(0, 0, 0, .05);
+}
+
+.mj-layered .mj-tile-3d svg,
+.mj-board.mj-view-3d .mj-tile-3d svg {
+  width: 82%;
+  height: 82%;
+}
+
+/* الطبقات: اللي فوق بيلقي ظل أوسع على اللي تحته */
+.mj-layered .mj-tile-3d[data-layer="1"],
+.mj-board.mj-view-3d .mj-tile-3d[data-layer="1"] { box-shadow: 3px 3px 0 0 #2f9e42, 5px 9px 10px rgba(0, 0, 0, .42), inset 0 -2px 0 rgba(0, 0, 0, .05); }
+.mj-layered .mj-tile-3d[data-layer="2"],
+.mj-board.mj-view-3d .mj-tile-3d[data-layer="2"] { box-shadow: 3px 3px 0 0 #2f9e42, 6px 11px 12px rgba(0, 0, 0, .45), inset 0 -2px 0 rgba(0, 0, 0, .05); }
+.mj-layered .mj-tile-3d[data-layer="3"],
+.mj-board.mj-view-3d .mj-tile-3d[data-layer="3"] { box-shadow: 3px 3px 0 0 #2f9e42, 7px 13px 14px rgba(0, 0, 0, .48), inset 0 -2px 0 rgba(0, 0, 0, .05); }
+.mj-layered .mj-tile-3d[data-layer="4"],
+.mj-board.mj-view-3d .mj-tile-3d[data-layer="4"] { box-shadow: 3px 3px 0 0 #2f9e42, 8px 15px 16px rgba(0, 0, 0, .5), inset 0 -2px 0 rgba(0, 0, 0, .05); }
+
+/* الطوبة المقفولة: أغمق بس لسه وش أبيض باين */
+.mj-layered .mj-tile-3d[data-free="0"],
+.mj-board.mj-view-3d .mj-tile-3d[data-free="0"] {
+  filter: brightness(.84) saturate(.8);
+}
+
+.mj-layered .mj-tile-3d[data-state="picked"],
+.mj-board.mj-view-3d .mj-tile-3d[data-state="picked"] {
+  outline: 3px solid #ffd24a;
+  outline-offset: 0;
+  box-shadow: 3px 3px 0 0 #2f9e42, 0 0 0 3px rgba(255, 210, 74, .6), 6px 11px 12px rgba(0, 0, 0, .45);
+}
+
+.mj-layered .mj-tile-3d[data-state="wrong"],
+.mj-board.mj-view-3d .mj-tile-3d[data-state="wrong"] {
+  outline: 3px solid #e03a2c;
+  outline-offset: 0;
+}
+
+.mj-layered .mj-tile-3d[data-hint="1"],
+.mj-board.mj-view-3d .mj-tile-3d[data-hint="1"] {
+  outline: 3px solid #ffd24a;
+  outline-offset: 0;
+}
+
+/* في وضع ٣D بنشيل الحته القدام القديمة، الجنب بقى من الظل الأخضر */
+.mj-board.mj-view-3d .mj-tile-3d::before { content: none; }
+.mj-board.mj-view-3d .mj-tile-3d { transform: translateZ(calc(var(--z, 0) * 18px)); }
+
+.mj-row-fit { margin-top: 8px; }
+
+/* ---------- v1.19: اتجاه الشريط والدوك من الشمال لليمين زي المرجع ---------- */
+.mj-hud, .mj-dock, .mj-score, .mj-tray { direction: ltr; }
+.mj-score { unicode-bidi: isolate; }
+
+/* رسالة الشخصية والتنبيه فوق الدوك، مش فوق الأزرار */
+.mj-toast { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); z-index: 30; }
+.mj-character { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+.mj-duo { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+.mj-dock { padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px)); }
+.mj-dock-btn { width: 56px; height: 56px; }
+
+/* الشخصية بتتكلم بصوت، لكن فقاعتها مش على شاشة اللعب عشان متغطيش طوبات */
+.mj-play .mj-character { display: none; }
+.mj-dock { padding: 4px 8px calc(14px + env(safe-area-inset-bottom, 0px)); }
+.mj-dock-btn { width: 54px; height: 54px; }
+
+/* صينية الطوبات: مقاس ثابت للرموز عشان متطلعش بره الخانات */
+.mj-tray { height: 40px; padding: 3px; }
+.mj-tray-slot { overflow: hidden; }
+.mj-tray-slot svg { width: 24px; height: 24px; max-width: 100%; max-height: 100%; }
+
+/* الطبقة الأعلى بتزح شوية لفوق-شمال، فاللي تحتها بيبان منه حرف، زي المرجع */
+.mj-layered .mj-tile-3d { transform: translate(calc(var(--z, 0) * -1.5px), calc(var(--z, 0) * -1.5px)); }
+.mj-board.mj-view-3d .mj-tile-3d { transform: translate(calc(var(--z, 0) * -1.5px), calc(var(--z, 0) * -1.5px)) translateZ(calc(var(--z, 0) * 18px)); }
+.mj-character { display: none; }

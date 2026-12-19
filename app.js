@@ -13,7 +13,7 @@
   var STORE_SETTINGS = 'mahjong-settings.v1';
   var STORE_DAILY = 'mahjong-daily.v1';
   var KEEP_BEST = 2000;
-  var SITE_VERSION = '1.18';
+  var SITE_VERSION = '1.19';
 
   var el = {
     fact: document.getElementById('fact'),
@@ -70,6 +70,12 @@
     sheetBody: document.getElementById('sheet-body'),
     sheetX: document.getElementById('sheet-x'),
     sheetBtn: document.getElementById('sheet-btn'),
+    backBtn: document.getElementById('back-btn'),
+    scoreNum: document.getElementById('score-num'),
+    tray: document.getElementById('tray'),
+    shuffle: document.getElementById('shuffle'),
+    hintBadge: document.getElementById('hint-badge'),
+    undoBadge: document.getElementById('undo-badge'),
     fitBtn: document.getElementById('fit-btn'),
     top: document.querySelector('.mj-top'),
     rowExtra: document.getElementById('row-extra'),
@@ -187,7 +193,7 @@
   settings.tileSet = settings.tileSet && settings.tileSet !== 'auto' && E.TILE_SETS[settings.tileSet] ? settings.tileSet : 'auto';
   settings.world = E.worldById(settings.world).id;
   settings.layout = settings.layout === 'turtle' || settings.layout === 'portrait' ? settings.layout : 'auto';
-  settings.view = settings.view === '2d' ? '2d' : '3d';
+  settings.view = settings.view === '3d' ? '3d' : '2d';
 
   var daily = readStore(STORE_DAILY, {});
   daily.lastDone = typeof daily.lastDone === 'string' ? daily.lastDone : '';
@@ -223,6 +229,9 @@
     startedAt: 0,
     finalMs: 0,
     confirmRestart: false,
+    tray: [],
+    hintLeft: 99,
+    undoLeft: 99,
     stars: 0,
     challengeScore: 0,
     challengeEndsAt: 0,
@@ -599,9 +608,31 @@
     return world.short + ' · مرحلة ' + toArabic(state.level);
   }
 
+  function scoreNow() {
+    var pairs = Math.floor(state.cleared.length / 2);
+    if (state.mode === 'challenge') return 40 + state.challengeScore * 10;
+    return 40 + pairs * 10;
+  }
+
+  function paintTray() {
+    if (!el.tray) return;
+    var slots = '';
+    for (var i = 0; i < 4; i += 1) {
+      var face = state.tray[i];
+      slots += '<span class="mj-tray-slot">' + (face
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true">' + face.path + '</svg>'
+        : '') + '</span>';
+    }
+    el.tray.innerHTML = slots;
+  }
+
   function paintHud() {
+    if (el.scoreNum) el.scoreNum.textContent = toArabic(scoreNow());
+    if (el.hintBadge) el.hintBadge.textContent = toArabic(state.hintLeft);
+    if (el.undoBadge) el.undoBadge.textContent = toArabic(state.undoLeft);
+    paintTray();
     if (!el.hudText) return;
-    var parts = [hudWorldLabel()];
+    var parts = [hudWorldLabel(), 'IQ ' + toArabic(scoreNow())];
     if (state.mode === 'challenge') {
       parts.push('فاضل ' + clockText(state.challengeDone ? 0 : Math.max(0, state.challengeEndsAt - Date.now())));
       parts.push('الأزواج ' + toArabic(state.challengeScore));
@@ -616,8 +647,8 @@
   var lastSay = '';
 
   /* ميل اللوح في وضع ٣D: الطرف البعيد فوق والطرف القريب تحت */
-  var VIEW_TILT = 26;
-  var VIEW_FIT = 0.95;
+  var VIEW_TILT = 14;
+  var VIEW_FIT = 0.97;
 
   /* رسالة قصيرة تظهر لحظة وتختفي، مش سطر دائم على الشاشة */
   function say(text) {
@@ -969,7 +1000,7 @@
                   ? 'كمّلت من المرحلة ' + toArabic(state.resumedFrom) + '.'
                   : 'دوس على طوبة، وبعدين على اللي زيها.');
       el.moves.textContent = state.mode === 'challenge' ? 'الأزواج ' + toArabic(state.challengeScore) : 'الحركات ' + toArabic(state.moves);
-      el.restart.textContent = state.confirmRestart ? 'متأكد؟ دوس تاني' : 'ابدأ المرحلة من جديد';
+      el.restart.classList.toggle('mj-confirm', !!state.confirmRestart);
       el.daily.textContent = daily.lastDone === E.todayString() ? 'تحدي اليوم ✓' : 'تحدي اليوم';
     }
 
@@ -993,6 +1024,9 @@
     state.wrong = [];
     state.moves = 0;
     state.confirmRestart = false;
+    state.tray = [];
+    state.hintLeft = 99;
+    state.undoLeft = 99;
     state.stars = 0;
     state.duoDone = false;
   }
@@ -1092,6 +1126,47 @@
     if (state.mode === 'challenge') { startChallenge(); return; }
     if (state.mode === 'duo') { startDuo(); return; }
     goLevel(state.level);
+  }
+
+  /* خلط الطوبات اللي فاضلة: نفس الخانات، أوجه جديدة، وبنفس الطريقة اللي
+     بتضمن إن اللوح لسه بيتحل (نفس توزيع اللوح الأصلي). */
+  function shuffleBoard() {
+    if (!board || !board.layered) { toast('الخلط في اللوح الكبير بس'); return; }
+    var remaining = board.cells.filter(function (cell) { return state.cleared.indexOf(cell.key) === -1; });
+    if (remaining.length < 4) { toast('مفيش طوبات تتخلط'); return; }
+    var slots = remaining.map(function (cell) { return { x: cell.x, y: cell.y, z: cell.z }; });
+    var counts = {};
+    var motifs = {};
+    remaining.forEach(function (cell) {
+      var id = cell.motif.group || cell.motif.id;
+      counts[id] = (counts[id] || 0) + 1;
+      motifs[id] = cell.motif;
+    });
+    var pool = [];
+    Object.keys(counts).forEach(function (id) {
+      for (var i = 0; i < Math.floor(counts[id] / 2); i += 1) pool.push(motifs[id]);
+    });
+    if (!pool.length) { toast('مفيش طوبات تتخلط'); return; }
+    var seed = Math.floor(Math.random() * 100000) + 1;
+    var cells = null;
+    for (var attempt = 0; attempt < 40 && !cells; attempt += 1) {
+      cells = E.dealSolvable(slots, seed + attempt * 7919, pool);
+    }
+    if (!cells) { toast('مش قادر أخلط اللوح ده'); return; }
+    cells.forEach(function (cell, index) { cell.key = 'sh' + seed + '-' + index; });
+    board.cells = cells;
+    board.tiles = cells.length;
+    state.cleared = [];
+    state.picked = [];
+    state.history = [];
+    state.wrong = [];
+    state.hint = [];
+    state.tray = [];
+    state.moves += 1;
+    builtKey = '';
+    play('pick');
+    toast('خلطت الطوبات');
+    render();
   }
 
   function backToLevels() {
@@ -1207,6 +1282,8 @@
       state.hint = [];
       state.cleared.push(firstKey, tile.key);
       state.history.push([firstKey, tile.key]);
+      state.tray.unshift(tile.motif);
+      if (state.tray.length > 4) state.tray.length = 4;
       if (state.mode === 'challenge') state.challengeScore += 1;
       if (state.mode === 'duo') state.duoScores[state.duoTurn] += 1;
       play('match');
@@ -1238,7 +1315,7 @@
 
   /* التراجع مسموح في المراحل واللعب الجماعي بس، مش في التحديات الموقوتة. */
   function canUndo() {
-    if (state.mode !== 'levels' && state.mode !== 'duo') return false;
+    if (state.mode === 'daily' || state.mode === 'challenge') return false;
     if (!state.history.length) return false;
     return state.cleared.length < board.tiles;
   }
@@ -1260,10 +1337,12 @@
     state.wrong = [];
     state.hint = [];
     state.moves = Math.max(0, state.moves - 1);
+    if (state.tray.length) state.tray.shift();
     if (state.mode === 'duo') {
       var turn = state.duoTurn;
       state.duoScores[turn] = Math.max(0, state.duoScores[turn] - 1);
     }
+    if (state.undoLeft > 0) state.undoLeft -= 1;
     play('pick');
     render();
   }
@@ -1288,6 +1367,7 @@
 
   function showHint() {
     if (state.cleared.length >= board.tiles) return;
+    if (state.hintLeft > 0) state.hintLeft -= 1;
     var pair = findPair();
     if (!pair) {
       toast('مفيش زوج متاح — ابدأ من الأول');
@@ -1616,6 +1696,8 @@
     if (tile) tap(tile);
   });
 
+  if (el.shuffle) el.shuffle.addEventListener('click', function () { shuffleBoard(); });
+  if (el.backBtn) el.backBtn.addEventListener('click', function () { backToLevels(); });
   if (el.undo) el.undo.addEventListener('click', function () { undoMove(); });
   if (el.hint) el.hint.addEventListener('click', function () { showHint(); });
   el.restart.addEventListener('click', function () {
@@ -2122,8 +2204,7 @@
     var tile = Math.min(byWidth, byHeight);
     if (tile < 12) tile = 12;
     var half = tile / 2;
-    var gap = Math.max(1, Math.round(tile * 0.06));
-    var face = tile - gap;
+    var face = tile;
     var contentW = Math.round(tilesAcross * tile);
     var contentH = Math.round(tilesDown * tile);
     el.board.style.setProperty('--mj-tile', tile + 'px');

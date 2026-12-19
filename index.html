@@ -19,10 +19,13 @@
 <main class="mj-stage">
   <div class="mj-play" id="play">
     <header class="mj-hud">
-      <button type="button" class="mj-icon-btn" id="sheet-btn" aria-label="القائمة" title="القائمة">☰</button>
-      <p class="mj-hud-line" id="hud"><span id="hud-text"></span></p>
-      <button type="button" class="mj-icon-btn" id="fit-btn" aria-label="كبّر اللوح" title="كبّر اللوح">⤢</button>
+      <button type="button" class="mj-round-btn" id="back-btn" aria-label="رجوع للمراحل" title="رجوع">&#8592;</button>
+      <p class="mj-score" id="score"><span class="mj-score-label">IQ:</span> <span class="mj-score-num" id="score-num">&#1632;&#1634;</span></p>
+      <button type="button" class="mj-round-btn" id="sheet-btn" aria-label="القائمة" title="القائمة">&#9776;</button>
     </header>
+
+    <div class="mj-tray" id="tray" aria-hidden="true"></div>
+    <p class="mj-hud-offscreen" id="hud"><span id="hud-text"></span></p>
 
     <div class="mj-board" id="board" role="group" aria-label="لوح اللعب"></div>
 
@@ -35,6 +38,25 @@
       <span class="mj-clock" id="clock"></span>
       <span class="mj-moves" id="moves"></span>
     </div>
+
+    <footer class="mj-dock" id="dock">
+      <button type="button" class="mj-dock-btn" id="shuffle" aria-label="اخلط الطوبات" title="اخلط">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3.2c1.6 0 2.6.7 3.6 1.9l4.4 5.2c1 1.2 2 1.9 3.6 1.9H21v-2h-3.2c-1 0-1.6-.4-2.3-1.2L11.1 6.6C9.9 5.1 8.4 4 6.2 4H3v2zm0 12h3.2c2.2 0 3.7-1.1 4.9-2.6l.9-1.1-1.3-1.5-.9 1.1C7.8 15.1 6.8 16 5.2 16H3v2zM21 8.6 18 5.4 21 2.2v6.4zm0 12-3-3.2 3-3.2v6.4z"/></svg>
+        <span class="mj-badge">+</span>
+      </button>
+      <button type="button" class="mj-dock-btn" id="restart" aria-label="إعادة المرحلة" title="إعادة">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V1L7 5.4l5 4.4V6.4a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8.4z"/></svg>
+        <span class="mj-badge">+</span>
+      </button>
+      <button type="button" class="mj-dock-btn" id="hint" aria-label="تلميح" title="تلميح">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-4.2 12.6c.6.5 1 1.2 1.1 1.9l.1.5h6l.1-.5c.1-.7.5-1.4 1.1-1.9A7 7 0 0 0 12 2zm-2.6 17h5.2v1.2c0 .5-.4.8-.9.8h-3.4c-.5 0-.9-.3-.9-.8V19zm.6 2.6h4v.4c0 .5-.4 1-1 1h-2c-.6 0-1-.5-1-1v-.4z"/></svg>
+        <span class="mj-badge" id="hint-badge">&#1643;&#1643;</span>
+      </button>
+      <button type="button" class="mj-dock-btn" id="undo" aria-label="تراجع" title="تراجع">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4.2 3 11l7.5 6.8v-4.4h2.9c3.6 0 6.4 1.5 8.1 4.6.3-6.9-3.4-11-8.1-11h-2.9V4.2z"/></svg>
+        <span class="mj-badge" id="undo-badge">&#1643;&#1643;</span>
+      </button>
+    </footer>
 
     <p class="mj-status" id="status" role="status" aria-live="polite" hidden></p>
     <p class="mj-fact" id="fact" hidden></p>
@@ -94,6 +116,9 @@
         <section class="mj-sec">
           <h3 class="mj-sec-title">التخطيط</h3>
           <div class="mj-themes" id="layouts" role="group" aria-label="شكل اللوح"></div>
+          <div class="mj-row mj-row-buttons mj-row-fit">
+            <button type="button" class="mj-btn mj-btn-quiet" id="fit-btn">ملء اللوح</button>
+          </div>
         </section>
 
         <section class="mj-sec">
@@ -120,11 +145,6 @@
         </section>
 
         <section class="mj-sec">
-          <div class="mj-row mj-row-buttons" id="row-play">
-            <button type="button" class="mj-btn mj-btn-quiet" id="undo">تراجع</button>
-            <button type="button" class="mj-btn mj-btn-quiet" id="hint">تلميح</button>
-            <button type="button" class="mj-btn mj-btn-quiet" id="restart">إعادة</button>
-          </div>
           <div class="mj-row mj-row-buttons" id="row-extra">
             <button type="button" class="mj-btn mj-btn-quiet" id="daily">تحدي اليوم</button>
             <button type="button" class="mj-btn mj-btn-quiet" id="challenge">تحدي ٦٠ ثانية</button>
