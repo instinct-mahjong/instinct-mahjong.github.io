@@ -13,7 +13,7 @@
   var STORE_SETTINGS = 'mahjong-settings.v1';
   var STORE_DAILY = 'mahjong-daily.v1';
   var KEEP_BEST = 2000;
-  var SITE_VERSION = '1.20';
+  var SITE_VERSION = '1.21';
 
   var el = {
     fact: document.getElementById('fact'),
@@ -1960,6 +1960,7 @@
     view.scale = 1;
     view.tx = 0;
     view.ty = 0;
+    clampView();
     applyView();
   }
 
@@ -1969,7 +1970,7 @@
     if (!el.board || el.board.dataset.gestures === '1') return;
     el.board.dataset.gestures = '1';
     var startX = 0, startY = 0, startTx = 0, startTy = 0, startDist = 0, startScale = 1;
-    var moved = false, lastTapAt = 0;
+    var moved = false;
 
     function distance(touches) {
       var dx = touches[0].clientX - touches[1].clientX;
@@ -2025,17 +2026,9 @@
         window.setTimeout(function () { suppressClick = false; }, 60);
         return;
       }
-      if (event.changedTouches && event.changedTouches.length === 1) {
-        var now = Date.now();
-        var touch = event.changedTouches[0];
-        if (now - lastTapAt < 300) {
-          if (view.scale > 1.05) resetView();
-          else zoomAround(2, touch.clientX, touch.clientY);
-          suppressClick = true;
-          window.setTimeout(function () { suppressClick = false; }, 60);
-        }
-        lastTapAt = now;
-      }
+      /* مفيش زوم بالدبل تاتش: لمسة الطوبة بتختار وخلاص، والتكبير بإصبعين
+         أو من «ملء اللوح» في القائمة. الدبل تاتش كان بيزوّم اللوح من غير
+         ما اللاعب يقصد، لأن دور واحد = لمستين ورا بعض. */
     }, { passive: true });
   }
 
@@ -2098,6 +2091,7 @@
     view.ty = 0;
     clampView();
     applyView();
+    resetView();
   }
 
   /* ⤢ بينقّل بين «اللوح كله» و«الطوبة بمقاس صباع» */
@@ -2152,6 +2146,7 @@
     }
     buildLayeredDom();
     paintLayered();
+    resetView();
     paintRotateHint();
   }
 
@@ -2196,8 +2191,14 @@
     var tilesDown = board.sizeY / 2;
     /* اللوح بياخد الشاشة كلها تحت الشريط الرفيع، والطوبة بتتحسب على قد
        اللي الشاشة بتديه: أوسع صف كامل × أطول عمود، من غير هوامش جنب */
-    var boardW = el.board.clientWidth || window.innerWidth;
-    var availH = el.board.clientHeight || (window.innerHeight - 46);
+    /* المقاس الحقيقي للشاشة وقت الرسم: clientWidth/Height بتاعة اللوح،
+       ولو طلعت صفر (أول رسم قبل ما الصفحة تستقر) بناخد الـvisualViewport
+       أو الشباك. ده اللي بيخلي اللوح يتظبط على أي مقاس عرض/خط. */
+    var vv = window.visualViewport;
+    var boardW = el.board.clientWidth || Math.round((vv && vv.width) || window.innerWidth);
+    var availH = el.board.clientHeight || Math.round((vv && vv.height) || window.innerHeight) - 112 - 86;
+    if (!(boardW > 0)) boardW = window.innerWidth;
+    if (!(availH > 0)) availH = window.innerHeight - 198;
     var edge = 2;
     var byWidth = Math.floor((boardW - 2 * edge) / tilesAcross);
     var byHeight = Math.floor((availH - 2 * edge) / tilesDown);
