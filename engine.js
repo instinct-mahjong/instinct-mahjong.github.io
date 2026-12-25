@@ -264,10 +264,11 @@
   }
 
   function buildTiles(seed, tiles, tileSetId, motifCount) {
-    var set = tileSetById(tileSetId);
+    /* نفس أوجه اللوح العمودي (facesFor) عشان كل الأنماط تطلع بنفس الرسم */
+    var faces = facesFor(tileSetId);
     var pairCount = tiles / 2;
-    var wanted = typeof motifCount === 'number' && motifCount > 0 ? motifCount : set.motifs.length;
-    var pool = set.motifs.slice(0, Math.max(1, Math.min(set.motifs.length, Math.floor(wanted))));
+    var wanted = typeof motifCount === 'number' && motifCount > 0 ? motifCount : faces.length;
+    var pool = faces.slice(0, Math.max(1, Math.min(faces.length, Math.floor(wanted))));
     var out = [];
     for (var pair = 0; pair < pairCount; pair += 1) {
       var motif = pool[pair % pool.length];
@@ -380,20 +381,47 @@
 
   /* بيحط الطوبات في الخانات: كل صف بيبدأ من عمود ثابت ومتوسّط بفرق زوجي،
      فالطوبات بتبقى متراصة في أعمدة وصفوف. */
+  /* كل لوح في اللعبة بقى بيطلع بنفس شكل اللوح الطبقي: خانات بإحداثيات
+     نص-طوبة (x, y, z) زي اللوح العمودي، فالرسم واحد لكل الأنماط.
+     قبل كده كان بيرجع شبكة مسطّحة (cols × rows) والواجهة كانت بترسمها
+     بجريد CSS قديم، وده اللي كان بيخلي الطوب يتراص في عمود واحد على
+     الموبايل بعد ما الواجهة الجديدة بقت full-bleed. */
   function placeRows(seed, tiles, shape, tileSetId, motifCount, widths, cols) {
     var rows = widths.length;
-    var cells = new Array(rows * cols).fill(null);
+    var grid = new Array(rows * cols).fill(null);
     var shuffled = seededShuffle(buildTiles(seed, tiles, tileSetId, motifCount), seed * 97.13);
     var index = 0;
-    for (var r = 0; r < rows; r += 1) {
+    var r;
+    var c;
+    for (r = 0; r < rows; r += 1) {
       var width = widths[r];
       var start = shape === 'rect' ? 0 : (cols - width) / 2;
-      for (var c = 0; c < width; c += 1) {
-        cells[r * cols + start + c] = shuffled[index];
+      for (c = 0; c < width; c += 1) {
+        grid[r * cols + start + c] = shuffled[index];
         index += 1;
       }
     }
-    return { seed: seed, level: seed, tiles: tiles, cols: cols, rows: rows, cells: cells, shape: shape, tileSet: tileSetId };
+    var cells = [];
+    for (r = 0; r < rows; r += 1) {
+      for (c = 0; c < cols; c += 1) {
+        var tile = grid[r * cols + c];
+        if (!tile) continue;
+        cells.push({ key: tile.key, motif: tile.motif, x: c * 2, y: r * 2, z: 0 });
+      }
+    }
+    return {
+      layered: true,
+      seed: seed,
+      level: seed,
+      tiles: cells.length,
+      cols: cols,
+      rows: rows,
+      cells: cells,
+      shape: shape,
+      tileSet: tileSetId,
+      sizeX: cols * 2,
+      sizeY: rows * 2
+    };
   }
 
   function makeBoardFrom(seed, tiles, shape, tileSetId, opts) {

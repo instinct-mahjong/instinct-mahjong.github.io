@@ -13,7 +13,7 @@
   var STORE_SETTINGS = 'mahjong-settings.v1';
   var STORE_DAILY = 'mahjong-daily.v1';
   var KEEP_BEST = 2000;
-  var SITE_VERSION = '1.21';
+  var SITE_VERSION = '1.22';
 
   var el = {
     fact: document.getElementById('fact'),
@@ -933,7 +933,32 @@
     el.duoB.className = 'mj-duo-player' + (state.duoTurn === 1 && !state.duoDone ? ' mj-duo-on' : '');
   }
 
+  /* أي لوح جاي من المحرك لازم يترسم بالراسم الطبقي. لو وصل لوح مش طبقي
+     لأي سبب، بنحوّله هنا بدل ما يترسم بجريد CSS قديم. */
+  function ensureLayered(target) {
+    if (!target || target.layered) return target;
+    var cells = [];
+    var maxX = 0;
+    var maxY = 0;
+    var cols = target.cols || 1;
+    (target.cells || []).forEach(function (tile, index) {
+      if (!tile) return;
+      var x = (index % cols) * 2;
+      var y = Math.floor(index / cols) * 2;
+      cells.push({ key: tile.key, motif: tile.motif, x: x, y: y, z: 0 });
+      if (x + 2 > maxX) maxX = x + 2;
+      if (y + 2 > maxY) maxY = y + 2;
+    });
+    target.cells = cells;
+    target.tiles = cells.length;
+    target.sizeX = maxX || 2;
+    target.sizeY = maxY || 2;
+    target.layered = true;
+    return target;
+  }
+
   function render() {
+    board = ensureLayered(board);
     if (board && board.layered) { renderLayered(); return; }
     var levelDone = state.cleared.length === board.tiles && board.tiles > 0;
     var world = E.worldById(state.world);
@@ -2204,6 +2229,9 @@
     var byHeight = Math.floor((availH - 2 * edge) / tilesDown);
     var tile = Math.min(byWidth, byHeight);
     if (tile < 12) tile = 12;
+    /* سقف لمقاس الطوبة: اللوحات الصغيرة (٨ طوبات مثلاً) كانت هتطلع
+       طوبات عملاقة تملأ الشاشة، فبنحدّها وبنوسّط اللوح */
+    if (tile > 84) tile = 84;
     var half = tile / 2;
     var face = tile;
     var contentW = Math.round(tilesAcross * tile);
