@@ -13,7 +13,7 @@
   var STORE_SETTINGS = 'mahjong-settings.v1';
   var STORE_DAILY = 'mahjong-daily.v1';
   var KEEP_BEST = 2000;
-  var SITE_VERSION = '1.24';
+  var SITE_VERSION = '1.25';
 
   var el = {
     fact: document.getElementById('fact'),
@@ -2694,9 +2694,9 @@
     showPlaying = false;
     clearShowTimers();
     if (el.show) {
-      var node = el.show;
-      node.classList.remove('mj-show-on');
-      showTimers.push(window.setTimeout(function () { node.hidden = true; }, 420));
+      /* لازم تختفي في نفس اللحظة: أي تأخير بياكل أول لمسة على الطوب */
+      el.show.classList.remove('mj-show-on');
+      el.show.hidden = true;
     }
     if (seen) {
       settings.introSeen = true;
