@@ -976,6 +976,9 @@ body {
   border: 1px solid rgba(0, 0, 0, .38);
   box-shadow: 1px 1px 0 rgba(0, 0, 0, .45), 0 2px 3px rgba(0, 0, 0, .32);
   color: #1b3b36;
+  /* من غيرها المتصفح بيستنى يشوف اللمسة سكرول ولا دبل تاتش قبل ما يبلّغ */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .mj-layered .mj-tile-3d svg {

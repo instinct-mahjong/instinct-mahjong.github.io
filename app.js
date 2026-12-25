@@ -13,7 +13,7 @@
   var STORE_SETTINGS = 'mahjong-settings.v1';
   var STORE_DAILY = 'mahjong-daily.v1';
   var KEEP_BEST = 2000;
-  var SITE_VERSION = '1.26';
+  var SITE_VERSION = '1.27';
 
   var el = {
     fact: document.getElementById('fact'),
@@ -1563,7 +1563,10 @@
 
   function tap(tile) {
     var levelDone = state.cleared.length === board.tiles;
-    if (levelDone || state.wrong.length > 0) return;
+    if (levelDone) return;
+    /* الطوبة الغلط كانت بتقفل اللوح لحد ما تختفي، فأي ضغطة في الوقت ده
+       كانت بتضيع. بقى الضغط الجديد بيشيل التحذير ويكمّل عادي. */
+    if (state.wrong.length > 0) state.wrong = [];
     if (state.mode === 'challenge' && state.challengeDone) return;
     if (state.mode === 'duo' && state.duoDone) return;
     if (state.cleared.indexOf(tile.key) !== -1) return;
@@ -2017,13 +2020,60 @@
 
   /* ---------- الأحداث ---------- */
 
-  el.board.addEventListener('click', function (event) {
-    if (suppressClick) return;
-    var button = event.target.closest('button.mj-tile');
-    if (!button || button.disabled) return;
+  /* الاختيار بقى على pointerup نفسه، مش مستني click.
+     على أندرويد الـclick ممكن يتأخر أو يتلغي لو الإصبع اتحرك شوية أو لو
+     المتصفح افتكر إن اللمسة بداية دبل تاتش، وده كان سبب إن أول ضغطة
+     بتروح هدر. المسار الجديد بيختار على طول لما الإصبع يتشال، والـclick
+     بيفضل شغال للموس والكيبورد بس مع منع التكرار. */
+  var lastPress = { key: '', at: 0 };
+  var pressStart = null;
+
+  function pressTile(button) {
+    if (!button) return false;
     var key = button.dataset.key;
+    if (!key) return false;
     var tile = board.cells.find(function (entry) { return entry && entry.key === key; });
-    if (tile) tap(tile);
+    if (!tile) return false;
+    lastPress = { key: key, at: Date.now() };
+    tap(tile);
+    return true;
+  }
+
+  function tileAtPoint(x, y) {
+    var hit = document.elementFromPoint(x, y);
+    if (!hit || !hit.closest) return null;
+    return hit.closest('button.mj-tile');
+  }
+
+  if (window.PointerEvent) {
+    el.board.addEventListener('pointerdown', function (event) {
+      if (event.pointerType === 'mouse') return;
+      pressStart = { id: event.pointerId, x: event.clientX, y: event.clientY, at: Date.now() };
+    }, { passive: true });
+
+    el.board.addEventListener('pointerup', function (event) {
+      if (event.pointerType === 'mouse') return;
+      if (!pressStart || pressStart.id !== event.pointerId) return;
+      var dx = event.clientX - pressStart.x;
+      var dy = event.clientY - pressStart.y;
+      var drift = Math.sqrt(dx * dx + dy * dy);
+      var held = Date.now() - pressStart.at;
+      pressStart = null;
+      if (drift > 14 || held > 900) return;
+      pressTile(tileAtPoint(event.clientX, event.clientY));
+    }, { passive: true });
+
+    el.board.addEventListener('pointercancel', function () { pressStart = null; }, { passive: true });
+  }
+
+  el.board.addEventListener('click', function (event) {
+    if (!event.target.closest) return;
+    var button = event.target.closest('button.mj-tile');
+    if (!button) return;
+    /* لو اللمسة اتعالجت خلاص على pointerup، منعملش الحركة مرتين */
+    if (button.dataset.key === lastPress.key && Date.now() - lastPress.at < 900) return;
+    if (suppressClick) return;
+    pressTile(button);
   });
 
   if (el.shuffle) el.shuffle.addEventListener('click', function () { shuffleBoard(); });
@@ -2351,7 +2401,7 @@
       if (event.touches.length === 1 && view.scale > 1.01) {
         var dx = event.touches[0].clientX - startX;
         var dy = event.touches[0].clientY - startY;
-        if (Math.abs(dx) > 8 || Math.abs(dy) > 8) moved = true;
+        if (Math.abs(dx) > 14 || Math.abs(dy) > 14) moved = true;
         view.tx = startTx + dx;
         view.ty = startTy + dy;
         clampView();
