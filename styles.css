@@ -1693,3 +1693,353 @@ body {
 .mj-layered .mj-tile-3d { transform: translate(calc(var(--z, 0) * -1.5px), calc(var(--z, 0) * -1.5px)); }
 .mj-board.mj-view-3d .mj-tile-3d { transform: translate(calc(var(--z, 0) * -1.5px), calc(var(--z, 0) * -1.5px)) translateZ(calc(var(--z, 0) * 18px)); }
 .mj-character { display: none; }
+
+/* ---------- v1.23: روح اللعبة — حركة، مزيكا، تتابع، احتفال ---------- */
+/* كل الحركة على transform و opacity بس، عشان تفضل ناعمة على موبايل متوسط. */
+
+.mj-layered .mj-tile-3d,
+.mj-board.mj-view-3d .mj-tile-3d {
+  transform: translate(calc(var(--z, 0) * -1.5px), calc(var(--z, 0) * -1.5px + var(--lift, 0px))) scale(var(--pop, 1));
+  transition: transform 150ms cubic-bezier(.2, .9, .25, 1.2), opacity 180ms ease, box-shadow 150ms ease;
+}
+
+/* الطوبة المرفوعة: بتطلع لفوق شوية وتبان أكبر، زي ما اليد شايلاها */
+.mj-layered .mj-tile-3d[data-state="picked"],
+.mj-board.mj-view-3d .mj-tile-3d[data-state="picked"] {
+  --lift: -5px;
+  --pop: 1.07;
+  z-index: 900 !important;
+}
+
+/* الطوبة اللي خلصت: بتكبر شوية وتختفي بدل ما تقطع */
+@keyframes mj-tile-out {
+  0% { opacity: 1; transform: translate(calc(var(--z, 0) * -1.5px), calc(var(--z, 0) * -1.5px)) scale(1); }
+  55% { opacity: .9; transform: translate(calc(var(--z, 0) * -1.5px), calc(var(--z, 0) * -1.5px - 6px)) scale(1.14); }
+  100% { opacity: 0; transform: translate(calc(var(--z, 0) * -1.5px), calc(var(--z, 0) * -1.5px - 10px)) scale(1.05); }
+}
+
+.mj-layered .mj-tile-3d[data-state="cleared"],
+.mj-board.mj-view-3d .mj-tile-3d[data-state="cleared"] {
+  visibility: visible;
+  pointer-events: none;
+  animation: mj-tile-out 260ms cubic-bezier(.3, .8, .4, 1) forwards;
+}
+
+/* نزول الطوب أول ما المرحلة تفتح: صف ورا صف */
+@keyframes mj-tile-in {
+  0% { opacity: 0; transform: translate(calc(var(--z, 0) * -1.5px), calc(var(--z, 0) * -1.5px - 12px)) scale(.86); }
+  100% { opacity: 1; transform: translate(calc(var(--z, 0) * -1.5px), calc(var(--z, 0) * -1.5px)) scale(1); }
+}
+
+.mj-deal .mj-tile-3d {
+  animation: mj-tile-in 320ms cubic-bezier(.2, .9, .25, 1.15) backwards;
+  animation-delay: var(--d, 0ms);
+}
+
+/* كارت بداية المرحلة */
+.mj-intro {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  z-index: 40;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 14px 26px;
+  border-radius: 16px;
+  background: radial-gradient(circle at 50% 20%, rgba(18, 96, 64, .95), rgba(6, 40, 30, .95));
+  border: 2px solid rgba(246, 187, 53, .55);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, .45);
+  pointer-events: none;
+  opacity: 0;
+  animation: mj-intro-in 1500ms ease forwards;
+}
+
+.mj-intro-kicker { font-size: 12px; letter-spacing: 2px; color: #f6bb35; }
+.mj-intro-title { font-size: 26px; font-weight: 800; color: #fdf8ec; }
+.mj-intro-sub { font-size: 13px; color: rgba(253, 248, 236, .8); }
+
+@keyframes mj-intro-in {
+  0% { opacity: 0; transform: translate(-50%, -46%) scale(.9); }
+  14% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  72% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -54%) scale(.98); }
+}
+
+/* شارة التتابع */
+.mj-combo {
+  position: absolute;
+  left: 50%;
+  top: calc(112px + env(safe-area-inset-top, 0px));
+  z-index: 30;
+  transform: translateX(-50%);
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffd76a, #e8940f);
+  color: #4a2400;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: .5px;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, .4);
+  pointer-events: none;
+  animation: mj-combo-pop 320ms cubic-bezier(.2, .9, .25, 1.4);
+}
+
+@keyframes mj-combo-pop {
+  0% { opacity: 0; transform: translateX(-50%) scale(.6); }
+  60% { opacity: 1; transform: translateX(-50%) scale(1.12); }
+  100% { opacity: 1; transform: translateX(-50%) scale(1); }
+}
+
+/* سطر الشخصية فوق الدوك */
+.mj-react {
+  position: absolute;
+  left: 50%;
+  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  top: auto;
+  z-index: 29;
+  transform: translate(-50%, 6px);
+  margin: 0;
+  max-width: min(84%, 340px);
+  padding: 7px 14px;
+  border-radius: 14px;
+  background: rgba(5, 32, 24, .97);
+  border: 1px solid rgba(246, 187, 53, .5);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .45);
+  color: #fdf8ec;
+  font-size: 12.5px;
+  line-height: 18px;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 180ms ease, transform 180ms ease;
+  pointer-events: none;
+}
+
+.mj-react-on { opacity: 1; transform: translate(-50%, 0); }
+
+/* احتفال آخر المرحلة: شرارات بتطلع من النص */
+.mj-party {
+  position: absolute;
+  inset: 0;
+  z-index: 34;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.mj-sparklet {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: mj-sparklet 1100ms cubic-bezier(.2, .7, .3, 1) forwards;
+}
+
+@keyframes mj-sparklet {
+  0% { opacity: 0; transform: translate(0, 0) scale(.4) rotate(0deg); }
+  18% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx, 0px), var(--dy, -120px)) scale(1) rotate(var(--rot, 180deg)); }
+}
+
+/* وميض أخضر خفيف على اللوح لما الزوج يخلص */
+.mj-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, rgba(120, 255, 190, .22), rgba(120, 255, 190, 0) 65%);
+  opacity: 0;
+  animation: mj-flash 340ms ease-out;
+}
+
+@keyframes mj-flash {
+  0% { opacity: 0; }
+  22% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mj-deal .mj-tile-3d,
+  .mj-layered .mj-tile-3d[data-state="cleared"],
+  .mj-board.mj-view-3d .mj-tile-3d[data-state="cleared"],
+  .mj-intro,
+  .mj-combo,
+  .mj-sparklet,
+  .mj-flash { animation: none !important; }
+  .mj-layered .mj-tile-3d { transition: none; }
+  .mj-layered .mj-tile-3d[data-state="cleared"] { visibility: hidden; }
+}
+
+/* اللوح بيبقى سياق ترتيب مستقل، فالشارات والكارت فوق الطوب مش تحته */
+.mj-board,
+.mj-board.mj-layered { z-index: 1; }
+.mj-combo { z-index: 32; }
+.mj-react { z-index: 33; }
+.mj-intro { z-index: 36; }
+.mj-dock { z-index: 26; }
+.mj-party { z-index: 34; }
+
+/* v1.23: مقدمة أول تشغيل */
+.mj-show {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: grid;
+    place-items: center;
+    padding: 26px;
+    background: radial-gradient(90% 62% at 50% 10%, #12352f 0%, #071a18 46%, #030b0a 100%);
+}
+.mj-show-stage {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(12px) scale(0.97);
+}
+.mj-show-stage.mj-on {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    animation: mj-stage-in 520ms cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+@keyframes mj-stage-in {
+    from { transform: translateY(14px) scale(0.96); }
+    to { transform: none; }
+}
+.mj-word-frame {
+    position: relative;
+    width: min(78vw, 272px);
+    padding: 24px 18px 22px;
+    border-radius: 18px;
+    background: linear-gradient(180deg, #0b0b0b 0%, #050505 100%);
+    border: 1px solid rgba(240, 180, 41, 0.5);
+    box-shadow: 0 0 0 6px rgba(240, 180, 41, 0.05), 0 18px 44px rgba(0, 0, 0, 0.55), inset 0 0 70px rgba(240, 180, 41, 0.08);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+.mj-word-frame::before,
+.mj-word-frame::after {
+    content: '';
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--mj-gold);
+    opacity: 0.7;
+}
+.mj-word-frame::before {
+    top: 9px;
+    left: 9px;
+    border-right: 0;
+    border-bottom: 0;
+    border-top-left-radius: 8px;
+}
+.mj-word-frame::after {
+    bottom: 9px;
+    right: 9px;
+    border-left: 0;
+    border-top: 0;
+    border-bottom-right-radius: 8px;
+}
+.mj-on .mj-word-frame { animation: mj-word-in 700ms cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+@keyframes mj-word-in {
+    from { transform: scale(0.92); }
+    to { transform: none; }
+}
+.mj-word-kicker {
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    color: #d9b46a;
+    opacity: 0.85;
+}
+.mj-ankh {
+    width: 96px;
+    height: 144px;
+    margin: 2px 0 0;
+    filter: drop-shadow(0 0 14px rgba(240, 180, 41, 0.45)) drop-shadow(0 6px 16px rgba(0, 0, 0, 0.6));
+    animation: mj-ankh-float 4s ease-in-out infinite;
+}
+@keyframes mj-ankh-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+}
+.mj-word-hiero { display: none; }
+.mj-word-latin {
+    font-size: 13.5px;
+    letter-spacing: 0.2em;
+    color: #bda77a;
+    direction: ltr;
+}
+.mj-word-ar {
+    font-size: 40px;
+    line-height: 1.15;
+    font-weight: 700;
+    color: var(--mj-gold);
+    letter-spacing: 0.02em;
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35), 0 0 22px rgba(240, 180, 41, 0.35);
+}
+.mj-word-rule {
+    width: 56px;
+    height: 2px;
+    margin: 6px 0 4px;
+    background: linear-gradient(90deg, transparent, rgba(240, 180, 41, 0.9), transparent);
+}
+.mj-word-mean {
+    font-size: 21px;
+    color: #f3ece0;
+}
+.mj-show-brand { gap: 8px; }
+.mj-show-face {
+    width: 84px;
+    height: 84px;
+    filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.45));
+}
+.mj-show-kicker {
+    font-size: 12.5px;
+    letter-spacing: 0.06em;
+    color: #9fc0b7;
+}
+.mj-show-title {
+    margin: 0;
+    font-size: 34px;
+    line-height: 1.1;
+    color: var(--mj-gold);
+    text-shadow: 0 3px 0 rgba(0, 0, 0, 0.28);
+}
+.mj-show-line {
+    margin: 2px 0 0;
+    min-height: 48px;
+    max-width: 280px;
+    font-size: 15px;
+    line-height: 1.55;
+    color: #f3ece0;
+    transition: opacity 220ms ease;
+}
+.mj-show-line.mj-show-fade { opacity: 0; }
+.mj-show-skip {
+    position: absolute;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 9px 18px;
+    border-radius: 999px;
+    border: 1px solid rgba(240, 180, 41, 0.4);
+    background: rgba(240, 180, 41, 0.08);
+    color: #f0b429;
+    font: inherit;
+    font-size: 13.5px;
+    cursor: pointer;
+}
+.mj-show-skip:active { transform: translateX(-50%) scale(0.97); }
+@media (prefers-reduced-motion: reduce) {
+    .mj-show-line { transition: none; }
+    .mj-show-stage.mj-on { animation: none; }
+    .mj-ankh, .mj-on .mj-word-frame { animation: none; }
+}

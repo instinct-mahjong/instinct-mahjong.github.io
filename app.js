@@ -13,7 +13,7 @@
   var STORE_SETTINGS = 'mahjong-settings.v1';
   var STORE_DAILY = 'mahjong-daily.v1';
   var KEEP_BEST = 2000;
-  var SITE_VERSION = '1.22';
+  var SITE_VERSION = '1.23';
 
   var el = {
     fact: document.getElementById('fact'),
@@ -75,6 +75,24 @@
     tray: document.getElementById('tray'),
     shuffle: document.getElementById('shuffle'),
     hintBadge: document.getElementById('hint-badge'),
+    intro: document.getElementById('intro'),
+    introKicker: document.getElementById('intro-kicker'),
+    introTitle: document.getElementById('intro-title'),
+    introSub: document.getElementById('intro-sub'),
+    combo: document.getElementById('combo'),
+    comboNum: document.getElementById('combo-num'),
+    react: document.getElementById('react'),
+    music: document.getElementById('music'),
+    show: document.getElementById('show'),
+    showWord: document.getElementById('show-word'),
+    wordGlyph: document.getElementById('word-glyph'),
+    wordLatin: document.getElementById('word-latin'),
+    wordAr: document.getElementById('word-ar'),
+    wordMean: document.getElementById('word-mean'),
+    showBrand: document.getElementById('show-brand'),
+    showLine: document.getElementById('show-line'),
+    showSkip: document.getElementById('show-skip'),
+    introBtn: document.getElementById('intro-btn'),
     undoBadge: document.getElementById('undo-badge'),
     fitBtn: document.getElementById('fit-btn'),
     top: document.querySelector('.mj-top'),
@@ -194,6 +212,8 @@
   settings.world = E.worldById(settings.world).id;
   settings.layout = settings.layout === 'turtle' || settings.layout === 'portrait' ? settings.layout : 'auto';
   settings.view = settings.view === '3d' ? '3d' : '2d';
+  settings.music = settings.music !== false;
+  settings.introSeen = settings.introSeen === true;
 
   var daily = readStore(STORE_DAILY, {});
   daily.lastDone = typeof daily.lastDone === 'string' ? daily.lastDone : '';
@@ -230,6 +250,8 @@
     finalMs: 0,
     confirmRestart: false,
     tray: [],
+    combo: 0,
+    lastClearAt: 0,
     hintLeft: 99,
     undoLeft: 99,
     stars: 0,
@@ -290,9 +312,11 @@
     if (kind === 'pick') {
       tone(ctx, 620, now, 0.08, 'triangle', 0.08);
     } else if (kind === 'match') {
-      tone(ctx, 660, now, 0.16, 'sine', 0.16);
-      tone(ctx, 990, now + 0.06, 0.22, 'sine', 0.12);
-      tone(ctx, 1320, now + 0.06, 0.18, 'triangle', 0.05);
+      /* كل تتابع بيرفع النغمة نص درجة، فالسلسلة بتبقى مسموعة */
+      var lift = Math.pow(2, Math.min(7, (state.combo || 1) - 1) / 12);
+      tone(ctx, 660 * lift, now, 0.16, 'sine', 0.16);
+      tone(ctx, 990 * lift, now + 0.06, 0.22, 'sine', 0.12);
+      tone(ctx, 1320 * lift, now + 0.06, 0.18, 'triangle', 0.05);
     } else if (kind === 'wrong') {
       tone(ctx, 196, now, 0.14, 'sawtooth', 0.09);
       tone(ctx, 155, now + 0.07, 0.16, 'sawtooth', 0.07);
@@ -316,6 +340,250 @@
     }
   }
 
+  /* ---------- v1.23: مزيكا خفيفة، تتابع، وكلام الشخصية ---------- */
+
+  /* مزيكا هادية من غير ملفات صوت: أربيجيو على مقام خماسي، بتوته واطية
+     عشان متغلبش صوت الشخصية ولا أصوات اللعب. */
+  var music = { timer: null, gain: null, step: 0 };
+  var PENTA = [0, 3, 5, 7, 10, 12, 15, 12, 10, 7, 5, 3];
+  var musicStarted = false;
+
+  function musicNode(ctx) {
+    if (!music.gain) {
+      music.gain = ctx.createGain();
+      music.gain.gain.value = 0.055;
+      music.gain.connect(ctx.destination);
+    }
+    return music.gain;
+  }
+
+  function musicTick() {
+    if (!settings.music || !audioCtx || document.hidden) return;
+    var ctx = audioCtx;
+    var out = musicNode(ctx);
+    var now = ctx.currentTime + 0.02;
+    var freq = 261.63 * Math.pow(2, PENTA[music.step % PENTA.length] / 12);
+    var osc = ctx.createOscillator();
+    var g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.55, now + 0.06);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 1.5);
+    osc.connect(g);
+    g.connect(out);
+    osc.start(now);
+    osc.stop(now + 1.6);
+    if (music.step % 4 === 0) {
+      var bass = ctx.createOscillator();
+      var bg = ctx.createGain();
+      bass.type = 'sine';
+      bass.frequency.setValueAtTime(freq / 2, now);
+      bg.gain.setValueAtTime(0.0001, now);
+      bg.gain.linearRampToValueAtTime(0.35, now + 0.12);
+      bg.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
+      bass.connect(bg);
+      bg.connect(out);
+      bass.start(now);
+      bass.stop(now + 2.3);
+    }
+    music.step += 1;
+  }
+
+  function musicStart() {
+    if (!settings.music || musicStarted) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    musicNode(ctx);
+    musicStarted = true;
+    if (music.timer) window.clearInterval(music.timer);
+    music.timer = window.setInterval(musicTick, 1450);
+    musicTick();
+  }
+
+  function musicStop() {
+    if (music.timer) { window.clearInterval(music.timer); music.timer = null; }
+    musicStarted = false;
+  }
+
+  /* المزيكا بتوطى لما الشخصية تتكلم أو صوت اللعب يشتغل */
+  function musicDuck(on) {
+    if (!music.gain || !audioCtx) return;
+    try {
+      var t = audioCtx.currentTime;
+      music.gain.gain.cancelScheduledValues(t);
+      music.gain.gain.linearRampToValueAtTime(on ? 0.012 : 0.055, t + 0.25);
+    } catch (error) { /* مش مشكلة لو فشلت */ }
+  }
+
+  /* سطر قصير للشخصية فوق الدوك */
+  var reactTimer = null;
+  var lastReact = '';
+
+  function reactLine(text, options) {
+    if (!el.react || !text) return;
+    var opts = options || {};
+    if (!opts.force && text === lastReact) return;
+    lastReact = text;
+    el.react.textContent = text;
+    el.react.hidden = false;
+    el.react.classList.add('mj-react-on');
+    if (reactTimer) window.clearTimeout(reactTimer);
+    reactTimer = window.setTimeout(function () {
+      reactTimer = null;
+      if (el.react) el.react.classList.remove('mj-react-on');
+    }, 2600);
+  }
+
+  var PICK_LINES = ['يلا بينا', 'دور على التاني', 'حلو كده', 'كمّل'];
+  var MATCH_LINES = ['جامد!', 'تمام كده', 'إيدك خفيفة', 'كده بالظبط'];
+  var WRONG_LINES = ['لأ مش دي', 'بص على اللوح تاني', 'مش زوج'];
+  var COMBO_LINES = ['تتابع!', 'ماشي كده!', 'نار!', 'متوقفش!'];
+  var lineCursor = 0;
+
+  function nextLine(list) {
+    lineCursor += 1;
+    return list[lineCursor % list.length];
+  }
+
+  /* ---------- شارة التتابع ---------- */
+
+  var comboTimer = null;
+
+  function paintCombo() {
+    if (!el.combo) return;
+    if (state.combo >= 2) {
+      el.combo.hidden = false;
+      el.comboNum.textContent = '×' + toArabic(state.combo) + ' ' + (state.combo >= 4 ? 'تتابع نار' : 'تتابع');
+      el.combo.style.animation = 'none';
+      void el.combo.offsetWidth;
+      el.combo.style.animation = '';
+    } else {
+      el.combo.hidden = true;
+    }
+  }
+
+  function bumpCombo() {
+    var now = Date.now();
+    state.combo = (now - state.lastClearAt <= 3500) ? state.combo + 1 : 1;
+    state.lastClearAt = now;
+    paintCombo();
+    if (comboTimer) window.clearTimeout(comboTimer);
+    comboTimer = window.setTimeout(function () {
+      comboTimer = null;
+      state.combo = 0;
+      if (el.combo) el.combo.hidden = true;
+    }, 3600);
+    return state.combo;
+  }
+
+  /* ---------- عداد النتيجة بيعد لفوق ---------- */
+
+  var scoreShown = 0;
+  var scoreRaf = null;
+
+  function paintScore(target) {
+    if (!el.scoreNum) return;
+    if (reducedMotion() || !window.requestAnimationFrame) {
+      scoreShown = target;
+      el.scoreNum.textContent = toArabic(target);
+      return;
+    }
+    if (scoreShown === target) { el.scoreNum.textContent = toArabic(target); return; }
+    if (scoreRaf) window.cancelAnimationFrame(scoreRaf);
+    var from = scoreShown;
+    var started = 0;
+    var step = function (now) {
+      if (!started) started = now;
+      var p = Math.min(1, (now - started) / 420);
+      var eased = 1 - Math.pow(1 - p, 3);
+      scoreShown = Math.round(from + (target - from) * eased);
+      el.scoreNum.textContent = toArabic(scoreShown);
+      if (p < 1) scoreRaf = window.requestAnimationFrame(step);
+      else { scoreShown = target; el.scoreNum.textContent = toArabic(target); scoreRaf = null; }
+    };
+    scoreRaf = window.requestAnimationFrame(step);
+  }
+
+  /* ---------- وميض وشرارات ---------- */
+
+  function flashBoard() {
+    if (!el.board || reducedMotion()) return;
+    var flash = document.createElement('div');
+    flash.className = 'mj-flash';
+    flash.setAttribute('aria-hidden', 'true');
+    el.board.appendChild(flash);
+    window.setTimeout(function () { if (flash.parentNode) flash.parentNode.removeChild(flash); }, 380);
+  }
+
+  function celebrate() {
+    if (!el.board || reducedMotion()) return;
+    var party = document.createElement('div');
+    party.className = 'mj-party';
+    party.setAttribute('aria-hidden', 'true');
+    var colors = ['#f6bb35', '#35b04a', '#ffffff', '#e878a8', '#4aa3e8', '#d93b2f'];
+    for (var i = 0; i < 24; i += 1) {
+      var bit = document.createElement('span');
+      bit.className = 'mj-sparklet';
+      bit.style.left = (12 + Math.random() * 76) + '%';
+      bit.style.top = (46 + Math.random() * 18) + '%';
+      bit.style.background = colors[i % colors.length];
+      bit.style.setProperty('--dx', Math.round((Math.random() - 0.5) * 220) + 'px');
+      bit.style.setProperty('--dy', Math.round(-120 - Math.random() * 180) + 'px');
+      bit.style.setProperty('--rot', Math.round(Math.random() * 540 - 270) + 'deg');
+      bit.style.animationDelay = Math.round(Math.random() * 180) + 'ms';
+      party.appendChild(bit);
+    }
+    el.board.appendChild(party);
+    window.setTimeout(function () { if (party.parentNode) party.parentNode.removeChild(party); }, 1500);
+  }
+
+  /* ---------- بداية المرحلة: كارت صغير + نزول الطوب ---------- */
+
+  function introKickerText() {
+    if (state.mode === 'challenge') return 'تحدي ٦٠ ثانية';
+    if (state.mode === 'daily') return 'تحدي اليوم';
+    if (state.mode === 'duo') return 'اتنين على الموبايل';
+    var world = E.worldById(state.world);
+    return world ? world.name : 'ماهجونج';
+  }
+
+  function introTitleText() {
+    if (state.mode === 'challenge') return 'يلا نعد';
+    if (state.mode === 'daily') return 'تحدي النهاردة';
+    if (state.mode === 'duo') return 'دور ' + toArabic(state.duoTurn + 1);
+    return 'المرحلة ' + toArabic(state.level);
+  }
+
+  function showIntro() {
+    if (!el.intro) return;
+    el.introKicker.textContent = introKickerText();
+    el.introTitle.textContent = introTitleText();
+    el.introSub.textContent = board
+      ? (toArabic(board.tiles) + ' طوبة' + (board.layoutName ? ' · ' + board.layoutName : ''))
+      : '';
+    el.intro.hidden = false;
+    el.intro.style.animation = 'none';
+    void el.intro.offsetWidth;
+    el.intro.style.animation = '';
+    window.setTimeout(function () { if (el.intro) el.intro.hidden = true; }, 1550);
+  }
+
+  function dealIn() {
+    if (!zoomLayer || reducedMotion()) return;
+    zoomLayer.classList.add('mj-deal');
+    var tiles = zoomLayer.querySelectorAll('.mj-tile-3d');
+    for (var i = 0; i < tiles.length; i += 1) {
+      var row = Math.floor(i / 6);
+      tiles[i].style.setProperty('--d', Math.min(560, row * 26 + (i % 6) * 8) + 'ms');
+    }
+    window.setTimeout(function () {
+      if (!zoomLayer) return;
+      zoomLayer.classList.remove('mj-deal');
+      for (var j = 0; j < tiles.length; j += 1) tiles[j].style.removeProperty('--d');
+    }, 1100);
+  }
+
   /* ---------- الشخصية المصرية ---------- */
 
   /* كل سطر له ملف صوت متسجّل في ./voice/. لو الصوت مقفول، الكلام يظهر مكتوب بس. */
@@ -336,8 +604,8 @@
   function showBubble(text) {
     if (!el.bubble) return;
     el.bubble.textContent = text;
-    /* الشخصية مش على شاشة اللعب خلاص، كلامها بيظهر في سطر قصير فوق اللوح */
-    toast(text);
+    /* الشخصية مش على شاشة اللعب، كلامها بيظهر في سطر قصير فوق الدوك */
+    reactLine(text);
     el.bubble.classList.add('mj-bubble-on');
     if (bubbleTimer) window.clearTimeout(bubbleTimer);
     bubbleTimer = window.setTimeout(function () {
@@ -376,7 +644,12 @@
     showBubble(text);
     if (!settings.voice || !settings.sound) return;
     try {
-      if (!voiceAudio) voiceAudio = new Audio();
+      if (!voiceAudio) {
+        voiceAudio = new Audio();
+        voiceAudio.addEventListener('play', function () { musicDuck(true); });
+        voiceAudio.addEventListener('ended', function () { musicDuck(false); });
+        voiceAudio.addEventListener('pause', function () { musicDuck(false); });
+      }
       voiceAudio.onerror = function () { speakWithDevice(text); };
       voiceAudio.pause();
       voiceAudio.currentTime = 0;
@@ -627,7 +900,7 @@
   }
 
   function paintHud() {
-    if (el.scoreNum) el.scoreNum.textContent = toArabic(scoreNow());
+    paintScore(scoreNow());
     if (el.hintBadge) el.hintBadge.textContent = toArabic(state.hintLeft);
     if (el.undoBadge) el.undoBadge.textContent = toArabic(state.undoLeft);
     paintTray();
@@ -991,6 +1264,11 @@
     if (winShowing) {
       el.play.hidden = true;
       el.win.hidden = false;
+      if (!state.partyDone) {
+        state.partyDone = true;
+        celebrate();
+        play(state.mode === 'duo' ? 'level' : 'daily');
+      }
       if (state.mode === 'duo') {
         var a = state.duoScores[0];
         var b = state.duoScores[1];
@@ -1050,6 +1328,9 @@
     state.moves = 0;
     state.confirmRestart = false;
     state.tray = [];
+    state.partyDone = false;
+    state.combo = 0;
+    state.lastClearAt = 0;
     state.hintLeft = 99;
     state.undoLeft = 99;
     state.stars = 0;
@@ -1291,6 +1572,7 @@
       state.picked = [tile.key];
       play('pick');
       buzz(10);
+      reactLine(nextLine(PICK_LINES));
       render();
       return;
     }
@@ -1311,8 +1593,16 @@
       if (state.tray.length > 4) state.tray.length = 4;
       if (state.mode === 'challenge') state.challengeScore += 1;
       if (state.mode === 'duo') state.duoScores[state.duoTurn] += 1;
+      var combo = bumpCombo();
       play('match');
-      buzz(18);
+      buzz(combo >= 3 ? [14, 40, 22] : 18);
+      flashBoard();
+      if (combo >= 3) {
+        reactLine(nextLine(COMBO_LINES));
+        if (combo === 3 || combo === 6) speak('good');
+      } else {
+        reactLine(nextLine(MATCH_LINES));
+      }
       render();
       burst(firstButton);
       burst(secondButton);
@@ -1321,8 +1611,11 @@
     }
 
     state.wrong = [firstKey, tile.key];
+    state.combo = 0;
+    paintCombo();
     play('wrong');
     buzz([26, 40, 26]);
+    reactLine(nextLine(WRONG_LINES));
     if (state.mode === 'duo') {
       state.duoTurn = state.duoTurn === 0 ? 1 : 0;
     }
@@ -1755,8 +2048,26 @@
     settings.sound = !settings.sound;
     persistSettings();
     syncSwitches();
-    if (settings.sound) play('pick');
+    if (settings.sound) { play('pick'); musicStart(); } else { musicStop(); }
   });
+
+  if (el.music) {
+    el.music.addEventListener('click', function () {
+      settings.music = !settings.music;
+      persistSettings();
+      syncSwitches();
+      if (settings.music) musicStart(); else musicStop();
+    });
+  }
+
+  /* المزيكا بتبدأ من أول لمسة (المتصفح بيمنع الصوت قبل كده) */
+  var kickMusic = function () {
+    if (settings.sound && settings.music) musicStart();
+    window.removeEventListener('pointerdown', kickMusic);
+    window.removeEventListener('touchstart', kickMusic);
+  };
+  window.addEventListener('pointerdown', kickMusic);
+  window.addEventListener('touchstart', kickMusic);
 
   el.haptics.addEventListener('click', function () {
     settings.haptics = !settings.haptics;
@@ -1799,6 +2110,11 @@
       el.haptics.setAttribute('aria-pressed', String(settings.haptics));
       el.haptics.className = 'mj-chip mj-chip-icon' + (settings.haptics ? ' mj-chip-on' : '');
       el.haptics.querySelector('span').textContent = settings.haptics ? '📳' : '🚫';
+    }
+    if (el.music) {
+      el.music.setAttribute('aria-pressed', String(settings.music));
+      el.music.className = 'mj-chip mj-chip-icon' + (settings.music ? ' mj-chip-on' : '');
+      el.music.querySelector('span').textContent = settings.music ? '🎵' : '🔕';
     }
     if (el.voice) {
       el.voice.setAttribute('aria-pressed', String(settings.voice));
@@ -2284,19 +2600,30 @@
   }
 
   function renderLayered() {
-    if (builtKey !== boardKey()) {
+    var fresh = builtKey !== boardKey();
+    if (fresh) {
       builtKey = boardKey();
       tileButtons.clear();
       buildLayeredDom();
       installGestures();
     }
     paintLayered();
+    if (fresh) {
+      dealIn();
+      showIntro();
+    }
     var done = state.cleared.length === board.tiles && board.tiles > 0;
     el.play.hidden = done;
     el.win.hidden = !done;
     if (done) {
       el.winTitle.textContent = 'خلصت اللوح الكلاسيكي';
-      el.winLine.textContent = '١٤٤ طوبة في ' + toArabic(state.moves) + ' حركة';
+      el.winLine.textContent = toArabic(board.tiles) + ' طوبة في ' + toArabic(state.moves) + ' حركة';
+      if (!state.partyDone) {
+        state.partyDone = true;
+        celebrate();
+        play('level');
+        speak('levelDone');
+      }
     }
     var left = board.tiles - state.cleared.length;
     say(left > 0
@@ -2332,7 +2659,142 @@
   persist();
   checkAchievements();
 
-  window.setTimeout(function () { speak('idle'); }, 6000);
+  /* ---------- v1.23: مقدمة أول تشغيل ---------- */
+  var showTimers = [];
+  var showPlaying = false;
+
+  function clearShowTimers() {
+    showTimers.forEach(function (t) { window.clearTimeout(t); });
+    showTimers = [];
+  }
+
+  function showBeat(text) {
+    if (!el.showLine) return;
+    el.showLine.classList.add('mj-show-fade');
+    showTimers.push(window.setTimeout(function () {
+      el.showLine.textContent = text;
+      el.showLine.classList.remove('mj-show-fade');
+    }, 220));
+  }
+
+  function finishShow(seen) {
+    if (!showPlaying) return;
+    showPlaying = false;
+    clearShowTimers();
+    if (el.show) {
+      var node = el.show;
+      node.classList.remove('mj-show-on');
+      showTimers.push(window.setTimeout(function () { node.hidden = true; }, 420));
+    }
+    if (seen) {
+      settings.introSeen = true;
+      persistSettings();
+    }
+    if (settings.music) musicStart();
+  }
+
+
+  /* v1.23: كلمات فرعونية حقيقية مع معناها بالعربي */
+  var WORD_DEFS = '<defs><linearGradient id="mjGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="0.45" stop-color="#f0b429"/><stop offset="1" stop-color="#c9871a"/></linearGradient></defs>';
+  var WORDS = [
+    {
+      ar: 'عنخ', latin: 'ꜥnḫ', mean: 'الحياة',
+      glyph: '<path d="M36 6c11.6 0 21 9.2 21 20.5S47.6 47 36 47 15 37.8 15 26.5 24.4 6 36 6zm0 8.6c-6.7 0-12.1 5.3-12.1 11.9S29.3 38.4 36 38.4s12.1-5.3 12.1-11.9S42.7 14.6 36 14.6z" fill="url(#mjGold)"/><rect x="10" y="45" width="52" height="10" rx="5" fill="url(#mjGold)"/><path d="M30 54h12v44c0 3.3-2.7 6-6 6s-6-2.7-6-6z" fill="url(#mjGold)"/>'
+    },
+    {
+      ar: 'ماعت', latin: 'mꜣꜥt', mean: 'العدل',
+      glyph: '<path d="M41 6c11 12 15 30 10 46-3 10-9 18-10 28-1 8 0 15 2 22h-9c-3-7-4-15-3-23 2-12 8-21 10-32 3-16 0-31 0-41z" fill="url(#mjGold)"/><path d="M41 10c-6 6-11 11-16 14M43 24c-7 6-13 10-19 13M44 39c-8 6-15 10-21 12M40 55c-6 5-12 9-17 11" stroke="#8a5c10" stroke-width="2.3" stroke-linecap="round" opacity="0.4"/><path d="M38 90c0 4 2 7 5 9" stroke="#8a5c10" stroke-width="2.6" stroke-linecap="round" opacity="0.5"/>'
+    },
+    {
+      ar: 'حتب', latin: 'ḥtp', mean: 'السلام',
+      glyph: '<path d="M23 74c0-16 6-26 13-26s13 10 13 26z" fill="url(#mjGold)"/><rect x="7" y="72" width="58" height="9" rx="4" fill="url(#mjGold)"/><rect x="16" y="81" width="9" height="16" rx="3" fill="url(#mjGold)"/><rect x="47" y="81" width="9" height="16" rx="3" fill="url(#mjGold)"/><path d="M26 52c2-4 5-6 10-6" stroke="#8a5c10" stroke-width="2.4" stroke-linecap="round" opacity="0.35"/>'
+    },
+    {
+      ar: 'وجات', latin: 'wḏꜣt', mean: 'العافية',
+      glyph: '<path d="M12 34c14-11 34-11 48 0" stroke="url(#mjGold)" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M12 56c11-11 33-11 44 0-11 12-33 12-44 0z" fill="url(#mjGold)"/><circle cx="34" cy="56" r="7" fill="#0b0b0b"/><path d="M18 64v20c0 7 11 7 11 0" stroke="url(#mjGold)" stroke-width="5.5" stroke-linecap="round" fill="none"/><path d="M50 66l8 18" stroke="url(#mjGold)" stroke-width="5.5" stroke-linecap="round" fill="none"/>'
+    },
+    {
+      ar: 'نفر', latin: 'nfr', mean: 'الجمال',
+      glyph: '<rect x="33" y="8" width="7" height="28" rx="3.5" fill="url(#mjGold)"/><rect x="33" y="4" width="7" height="6" rx="3" fill="url(#mjGold)"/><path d="M16 34h40v13c0 21-9 34-20 34s-20-13-20-34z" fill="url(#mjGold)"/><path d="M22 34h28v5H22z" fill="#8a5c10" opacity="0.3"/><path d="M26 46v30M36 46v30M46 46v30" stroke="#8a5c10" stroke-width="2.2" opacity="0.3"/>'
+    },
+    {
+      ar: 'إيب', latin: 'jb', mean: 'القلب',
+      glyph: '<rect x="14" y="36" width="44" height="10" rx="5" fill="url(#mjGold)"/><path d="M18 46h36v14c0 14-8 24-18 24s-18-10-18-24z" fill="url(#mjGold)"/><path d="M14 44c-7 3-7 13 0 16" stroke="url(#mjGold)" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M58 44c7 3 7 13 0 16" stroke="url(#mjGold)" stroke-width="5" stroke-linecap="round" fill="none"/>'
+    },
+    {
+      ar: 'رع', latin: 'rꜥ', mean: 'الشمس',
+      glyph: '<circle cx="36" cy="54" r="26" fill="url(#mjGold)"/><circle cx="36" cy="54" r="5" fill="#0b0b0b"/>'
+    }
+  ];
+
+  function paintWord(word) {
+    if (!word) return;
+    if (el.wordGlyph) el.wordGlyph.innerHTML = WORD_DEFS + word.glyph;
+    if (el.wordLatin) el.wordLatin.textContent = word.latin;
+    if (el.wordAr) el.wordAr.textContent = word.ar;
+    if (el.wordMean) el.wordMean.textContent = word.mean;
+  }
+
+  function pickWord() {
+    var pool = WORDS.filter(function (w) { return w.ar !== settings.lastWord; });
+    if (!pool.length) pool = WORDS;
+    var word = pool[Math.floor(Math.random() * pool.length)];
+    settings.lastWord = word.ar;
+    persistSettings();
+    return word;
+  }
+
+  function playShow() {
+    if (!el.show || showPlaying) return;
+    showPlaying = true;
+    var firstTime = !settings.introSeen;
+    paintWord(pickWord());
+    el.show.hidden = false;
+    if (el.showLine) el.showLine.textContent = 'أنا حورس، حارس اللوح.';
+    if (el.showWord) el.showWord.classList.remove('mj-on');
+    if (el.showBrand) el.showBrand.classList.remove('mj-on');
+    window.requestAnimationFrame(function () {
+      if (el.showWord) el.showWord.classList.add('mj-on');
+    });
+    if (!firstTime) {
+      showTimers.push(window.setTimeout(function () { finishShow(false); }, 2400));
+      return;
+    }
+    showTimers.push(window.setTimeout(function () {
+      if (settings.voice) speak('start');
+    }, 1400));
+    showTimers.push(window.setTimeout(function () {
+      if (el.showWord) el.showWord.classList.remove('mj-on');
+      if (el.showBrand) el.showBrand.classList.add('mj-on');
+    }, 3500));
+    showTimers.push(window.setTimeout(function () {
+      showBeat('شيل الطوبتين اللي زي بعض، وافتح الطبقات.');
+    }, 4300));
+    showTimers.push(window.setTimeout(function () {
+      showBeat('يلا بينا... اللوح مستنيك.');
+    }, 5900));
+    showTimers.push(window.setTimeout(function () { finishShow(true); }, 7900));
+  }
+
+  if (el.show) {
+    el.show.addEventListener('click', function () { finishShow(true); });
+    if (el.showSkip) {
+      el.showSkip.addEventListener('click', function (event) {
+        event.stopPropagation();
+        finishShow(true);
+      });
+    }
+  }
+  if (el.introBtn) {
+    el.introBtn.addEventListener('click', function () {
+      closeSheet();
+      playShow();
+    });
+  }
+
+  window.setTimeout(function () { if (!showPlaying) speak('idle'); }, 6000);
+
+  playShow();
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
