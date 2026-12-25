@@ -13,7 +13,7 @@
   var STORE_SETTINGS = 'mahjong-settings.v1';
   var STORE_DAILY = 'mahjong-daily.v1';
   var KEEP_BEST = 2000;
-  var SITE_VERSION = '1.23';
+  var SITE_VERSION = '1.24';
 
   var el = {
     fact: document.getElementById('fact'),
@@ -422,10 +422,15 @@
 
   function reactLine(text, options) {
     if (!el.react || !text) return;
+    if (el.combo && !el.combo.hidden) return;
     var opts = options || {};
     if (!opts.force && text === lastReact) return;
     lastReact = text;
     el.react.textContent = text;
+    if (el.toast) {
+      el.toast.classList.remove('mj-toast-on');
+      el.toast.hidden = true;
+    }
     el.react.hidden = false;
     el.react.classList.add('mj-react-on');
     if (reactTimer) window.clearTimeout(reactTimer);
@@ -1061,6 +1066,12 @@
 
   function toast(text) {
     if (!el.toast) return;
+    if (el.combo && !el.combo.hidden) return;
+    if (el.react) {
+      el.react.classList.remove('mj-react-on');
+      el.react.hidden = true;
+      if (reactTimer) { window.clearTimeout(reactTimer); reactTimer = null; }
+    }
     el.toast.textContent = text;
     el.toast.hidden = false;
     el.toast.classList.add('mj-toast-on');
@@ -1598,7 +1609,8 @@
       buzz(combo >= 3 ? [14, 40, 22] : 18);
       flashBoard();
       if (combo >= 3) {
-        reactLine(nextLine(COMBO_LINES));
+        if (el.react) { el.react.classList.remove('mj-react-on'); el.react.hidden = true; }
+        if (el.toast) { el.toast.classList.remove('mj-toast-on'); el.toast.hidden = true; }
         if (combo === 3 || combo === 6) speak('good');
       } else {
         reactLine(nextLine(MATCH_LINES));

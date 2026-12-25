@@ -725,7 +725,7 @@ body {
 .mj-toast {
     position: fixed;
     inset-inline: 0;
-    bottom: 8px;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
     z-index: 18;
     margin-inline: auto;
     width: fit-content;
@@ -1551,7 +1551,7 @@ body {
 /* اللوح بين الشريط والدوك */
 .mj-board,
 .mj-board.mj-layered {
-  inset: calc(112px + env(safe-area-inset-top, 0px)) 0 calc(86px + env(safe-area-inset-bottom, 0px)) 0;
+  inset: calc(112px + env(safe-area-inset-top, 0px)) 0 calc(138px + env(safe-area-inset-bottom, 0px)) 0;
   background: transparent;
 }
 
@@ -1772,9 +1772,13 @@ body {
 .mj-combo {
   position: absolute;
   left: 50%;
-  top: calc(112px + env(safe-area-inset-top, 0px));
-  z-index: 30;
+  top: auto;
+  bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  z-index: 34;
   transform: translateX(-50%);
+  white-space: nowrap;
+  max-width: 86%;
+  box-sizing: border-box;
   padding: 4px 14px;
   border-radius: 999px;
   background: linear-gradient(180deg, #ffd76a, #e8940f);
@@ -1797,14 +1801,19 @@ body {
 .mj-react {
   position: absolute;
   left: 50%;
-  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(74px + env(safe-area-inset-bottom, 0px));
   top: auto;
-  z-index: 29;
+  z-index: 33;
   transform: translate(-50%, 6px);
   margin: 0;
-  max-width: min(84%, 340px);
-  padding: 7px 14px;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: min(86%, 332px);
+  padding: 8px 14px;
   border-radius: 14px;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
   background: rgba(5, 32, 24, .97);
   border: 1px solid rgba(246, 187, 53, .5);
   box-shadow: 0 8px 20px rgba(0, 0, 0, .45);
