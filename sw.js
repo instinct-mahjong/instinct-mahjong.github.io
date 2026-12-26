@@ -1,5 +1,5 @@
 /* يخزّن ملفات اللعبة عشان تفتح من غير نت. */
-const CACHE = 'mahjong-v27';
+const CACHE = 'mahjong-v28';
 const ASSETS = [
   './',
   './index.html',

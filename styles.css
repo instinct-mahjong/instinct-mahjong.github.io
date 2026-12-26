@@ -2055,3 +2055,48 @@ body {
     .mj-show-stage.mj-on { animation: none; }
     .mj-ankh, .mj-on .mj-word-frame { animation: none; }
 }
+
+/* ---------- اتجاه B: فلات حديث ----------
+   طوبة بيضة بحد أسود سميك وظل مسطح، والوش جوه بألوان مسطحة.
+   نفس الشكل على كل الألواح (المليّرة والمسطحة) وعلى كل الثيمات. */
+.mj-tile,
+.mj-layered .mj-tile-3d {
+  background: #ffffff;
+  border: 2px solid #12161b;
+  border-radius: 9px;
+  color: #12161b;
+  box-shadow: 3px 3px 0 #12161b;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mj-tile::after,
+.mj-layered .mj-tile-3d::after {
+  display: none;
+}
+
+.mj-tile .mj-glyph,
+.mj-layered .mj-tile-3d svg {
+  width: 72%;
+  height: 72%;
+}
+
+/* الطوبة المختارة بتفضل واضحة: إطار دهبي ورفعة بسيطة */
+.mj-tile[data-state="picked"],
+.mj-tile-3d[data-state="picked"] {
+  border-color: var(--mj-gold);
+  box-shadow: 0 0 0 3px var(--mj-gold), 3px 3px 0 #12161b;
+  transform: translateY(-3px);
+}
+
+/* الطوبة الغلط بتبقى حمرا بحد أسود، مش لون رمادي */
+.mj-tile[data-state="wrong"],
+.mj-tile-3d[data-state="wrong"] {
+  background: #ffd9d4;
+  border-color: #b3261e;
+  box-shadow: 0 0 0 2px #b3261e, 3px 3px 0 #12161b;
+}
+
+/* الطوبة المقفولة (اللي فوقها طوبة) بتفضل باهتة عشان اللاعب يشوفها */
+.mj-layered .mj-tile-3d[data-free="0"] {
+  filter: brightness(.93) saturate(.6);
+}

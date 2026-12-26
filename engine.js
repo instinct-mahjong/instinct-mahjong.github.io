@@ -770,6 +770,48 @@
     return out;
   }
 
+  /* ---------- اتجاه B: فلات حديث ----------
+     نفس الأشكال، بس كل شكل بياخد خط أسود سميك وألوان مسطحة مشبعة.
+     التحويل بيحصل مرة واحدة وقت التحميل، مش مع كل رسم للوح. */
+  function flatBoost(hex, k) {
+    var h = (hex || '').replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    if (h.length !== 6) return hex;
+    var r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+    function ch(v) { v = Math.max(0, Math.min(255, Math.round(l + (v - l) * k))); return ('0' + v.toString(16)).slice(-2); }
+    return '#' + ch(r) + ch(g) + ch(b);
+  }
+
+  function flatFace(path) {
+    if (!path || typeof DOMParser === 'undefined') return path;
+    var doc;
+    try {
+      doc = new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg">' + path + '</svg>', 'image/svg+xml');
+    } catch (e) {
+      return path;
+    }
+    var svg = doc.documentElement;
+    if (!svg) return path;
+    var kids = [].slice.call(svg.children);
+    for (var i = 0; i < kids.length; i += 1) {
+      var el = kids[i];
+      var fill = el.getAttribute('fill');
+      var hasFill = !!fill && fill !== 'none';
+      if (hasFill) el.setAttribute('fill', flatBoost(fill, 1.25));
+      el.setAttribute('stroke', '#12161b');
+      el.setAttribute('stroke-width', hasFill ? '0.95' : '0.85');
+      el.setAttribute('stroke-linejoin', 'round');
+      el.setAttribute('stroke-linecap', 'round');
+      if (!hasFill) el.setAttribute('fill', 'none');
+    }
+    return svg.innerHTML;
+  }
+
+  for (var fi = 0; fi < PHARAOH_FACES.length; fi += 1) {
+    PHARAOH_FACES[fi].path = flatFace(PHARAOH_FACES[fi].path);
+  }
+
   var MAHJONG_FACES = [];
   (function () {
     var dotNames = ['', 'دائرة واحدة', 'دويرتين', 'تلات دواير', 'أربع دواير', 'خمس دواير', 'ست دواير', 'سبع دواير', 'تمن دواير', 'تسع دواير'];
